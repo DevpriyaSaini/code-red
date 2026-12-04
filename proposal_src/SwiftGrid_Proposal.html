@@ -1,0 +1,429 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>SwiftGrid Proposal</title>
+<style>
+  @page { size: A4; margin: 16mm 15mm 16mm 15mm; }
+  :root { --ink:#14202e; --muted:#5a6676; --accent:#c8102e; --accent2:#0f6e5c; --line:#dfe4ea; --soft:#f4f6f9; --soft2:#eef6f3; --dark:#14202e; }
+  * { box-sizing: border-box; }
+  body { font-family: "Segoe UI", Calibri, Arial, sans-serif; color: var(--ink); font-size: 10.2pt; line-height: 1.45; margin: 0; background:#fff; }
+  .page { page-break-after: always; break-after: page; }
+  .page:last-child { page-break-after: auto; }
+  .hdr { display:flex; justify-content:space-between; font-size:8pt; letter-spacing:.08em; color:var(--muted); border-bottom:1px solid var(--line); padding-bottom:5px; margin-bottom:14px; text-transform:uppercase; }
+  .hdr b { color: var(--accent); }
+  .kicker { font-size:8.5pt; font-weight:700; letter-spacing:.12em; color:var(--accent); text-transform:uppercase; margin:0 0 2px; }
+  h1 { font-size:24pt; margin:0 0 4px; line-height:1.1; }
+  h2 { font-size:13pt; margin:14px 0 5px; }
+  h3 { font-size:10.8pt; margin:10px 0 3px; }
+  .sub { color:var(--muted); font-size:10.5pt; margin:0 0 10px; }
+  p { margin: 0 0 7px; }
+  ul { margin: 3px 0 7px 0; padding-left: 17px; }
+  li { margin-bottom: 2px; }
+  table { width:100%; border-collapse:collapse; margin:6px 0 8px; font-size:9pt; }
+  th { background:var(--dark); color:#fff; text-align:left; padding:5px 7px; font-weight:600; }
+  td { padding:5px 7px; border-bottom:1px solid var(--line); vertical-align:top; }
+  tr:nth-child(even) td { background:var(--soft); }
+  td.c, th.c { text-align:center; }
+  .win td { background:#fdeef0 !important; font-weight:600; }
+  .callout { background:var(--soft2); border-left:4px solid var(--accent2); border-radius:6px; padding:9px 12px; margin:8px 0; }
+  .callout.red { background:#fdf1f3; border-left-color:var(--accent); }
+  .callout h3 { margin-top:0; }
+  .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:9px; }
+  .grid3 { display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px; }
+  .card { border:1px solid var(--line); border-radius:7px; padding:8px 10px; background:#fbfcfd; }
+  .card h3 { margin-top:0; font-size:10pt; }
+  .card p, .card li { font-size:9pt; }
+  .tag { display:inline-block; font-size:7.5pt; font-weight:700; padding:1px 6px; border-radius:9px; background:var(--accent); color:#fff; letter-spacing:.04em; vertical-align:middle; }
+  .tag.g { background:var(--accent2); }
+  .tag.o { background:#8a6d00; }
+  .small { font-size:8.4pt; color:var(--muted); }
+  .flow { display:flex; align-items:stretch; gap:4px; margin:8px 0; }
+  .flow .st { flex:1; border:1px solid var(--line); border-radius:7px; padding:6px 7px; background:#fbfcfd; font-size:8.5pt; }
+  .flow .st b { display:block; font-size:9.5pt; }
+  .flow .ar { align-self:center; color:var(--accent); font-weight:700; }
+  .flow .st.hl { background:var(--soft2); border-color:#9fd3c4; }
+  /* architecture */
+  .arch { border:1px solid var(--line); border-radius:9px; padding:10px; background:#fbfcfd; margin:8px 0; }
+  .layer { display:flex; gap:7px; align-items:stretch; margin:5px 0; }
+  .layer .lbl { width:92px; flex:none; font-size:8pt; font-weight:700; color:var(--muted); text-transform:uppercase; letter-spacing:.06em; align-self:center; }
+  .box { flex:1; border-radius:6px; padding:6px 8px; font-size:8.6pt; border:1px solid; }
+  .box b { display:block; font-size:9.3pt; }
+  .b-web { background:#eaf1fb; border-color:#9bb8e3; }
+  .b-api { background:#fff3e3; border-color:#e7bd7c; }
+  .b-py  { background:#e8f5ef; border-color:#8fcbb0; }
+  .b-data{ background:#f3eefa; border-color:#bda6dd; }
+  .down { text-align:center; color:var(--accent); font-size:9pt; line-height:1; margin:1px 0; }
+  .cover-band { background:var(--dark); color:#fff; border-radius:10px; padding:16px 18px; margin:8px 0 12px; }
+  .cover-band .k { color:#ff7b8f; font-size:8.5pt; letter-spacing:.12em; font-weight:700; }
+  .cover-band h1 { color:#fff; font-size:30pt; margin:4px 0; }
+  .cover-band p { color:#cfd7e2; font-size:11pt; margin:0; }
+  .kpis { display:grid; grid-template-columns:repeat(4,1fr); gap:7px; margin:8px 0; }
+  .kpi { border:1px solid var(--line); border-radius:7px; padding:7px 9px; }
+  .kpi .v { font-size:15pt; font-weight:700; color:var(--accent); line-height:1.1; }
+  .kpi .l { font-size:8pt; color:var(--muted); }
+  .tight { font-size:9.4pt; line-height:1.38; }
+  .tight h1 { font-size:21pt; }
+  .tight h2 { margin:9px 0 4px; font-size:12pt; }
+  .tight table { font-size:8.4pt; margin:4px 0 6px; }
+  .tight td, .tight th { padding:3px 6px; }
+  .tight .card { padding:6px 9px; }
+  .tight .card p, .tight .card li { font-size:8.6pt; }
+  .tight ul { margin:2px 0 5px; }
+  .refs li { font-size:8.6pt; margin-bottom:3px; word-break:break-all; }
+  .chk { color:var(--accent2); font-weight:700; }
+</style>
+</head>
+<body>
+
+<!-- PAGE 1 : DECISION -->
+<section class="page">
+  <div class="hdr"><span><b>CODERED ’26</b> / Problem &amp; Solution Proposal</span><span>Review draft · 03 Dec 2026</span></div>
+  <div class="cover-band">
+    <div class="k">FINAL PICK · TRACK 06 STARTUP TRACK · MYSTARTUPWAVE · PS 02 “HYPERSPEED QUICK COMMERCE”</div>
+    <h1>SwiftGrid</h1>
+    <p>A live digital twin and dispatch engine for one city zone of dark stores. It picks the store and rider <i>together</i> by predicted packing queue, stock and road time. It explains every decision and adapts to rain, rider shortages and stock-outs. Its gains are proven against a nearest-store baseline on the same seeded scenario.</p>
+  </div>
+
+  <h2>Why this is the best choice of all 21 problem statements</h2>
+  <div class="grid2">
+    <div class="card"><h3>1 · The only brief with hard numeric targets</h3><p>≥15% lower average delivery time <b>or</b> ≥20% higher on-time rate, &lt;2 s per decision at 500+ active orders, and ETA MAE &lt;2 min. Judges can check a clear pass or fail on each. Agnes, Galent and Niveus all say their judging rules are “to be confirmed”.</p></div>
+    <div class="card"><h3>2 · Zero external dependencies</h3><p>It needs no sponsor API key, rate limit, credits, hardware or private data. Synthetic data is explicitly allowed. The whole system runs offline on one laptop with <code>docker compose up</code>, so the finale demo cannot be killed by a 429 error or bad Wi-Fi.</p></div>
+    <div class="card"><h3>3 · Uses every layer of your stack for real</h3><p>Next.js is a live map and KPI dashboard. Node.js runs real-time orchestration over WebSockets. Python runs the simulator, two ML models and the optimisation solver. Docker runs a 7-service stack. No layer is decorative.</p></div>
+    <div class="card"><h3>4 · Easiest to pitch, strongest startup story</h3><p>Everyone knows why the “10-minute” order arrived in 25. Bengaluru alone has ~735 dark stores (CLSA, Aug 2026). The Startup Track feeds directly into the <b>VentureX</b> investor pitch on 30 Dec.</p></div>
+  </div>
+
+  <div class="callout red">
+    <h3>Honest risk</h3>
+    <p>This is the hardest build of the shortlist. The simulator and the latency target take real work, and it will probably be a popular pick. We win by depth: joint store and rider dispatch, order batching, predictive rider positioning, stock-out recovery and an explanation per decision. Most teams will stop at “nearest rider + a map”. The fallback, if the team prefers a lighter build, is <b>Agnes AI · PumpTrace</b> (see page 2).</p>
+  </div>
+
+  <h2>Deadline check</h2>
+  <table>
+    <tr><th>Date</th><th>Milestone (from codered26.xyz)</th><th>What SwiftGrid shows</th></tr>
+    <tr><td><b>4 Dec</b></td><td>Round 1: PPT submission. Registration closes on Unstop.</td><td>The 6-slide deck built from this document (mapping on page 9).</td></tr>
+    <tr><td>5 Dec</td><td>Round 1 results</td><td>None</td></tr>
+    <tr><td>12–13 Dec</td><td>Round 2: online pitch and prototype defence (Google Meet)</td><td>Working simulator, baseline vs SwiftGrid on one seeded day, live dashboard</td></tr>
+    <tr><td>14 Dec</td><td>Top 60 announced</td><td>None</td></tr>
+    <tr><td>28–29 Dec</td><td>Round 3: 24-hour sprint at BMSIT&amp;M (₹1,500 per team)</td><td>Full KPI proof, stress test, disruption demo, polish</td></tr>
+    <tr><td>30 Dec</td><td>VentureX investor pitch (selected teams)</td><td>Business case on page 7</td></tr>
+  </table>
+</section>
+
+<!-- PAGE 2 : COMPARISON -->
+<section class="page tight">
+  <div class="hdr"><span><b>CODERED ’26</b> / SwiftGrid</span><span>Comparison</span></div>
+  <div class="kicker">Head to head</div>
+  <h1>Your two drafts, compared on the full briefs</h1>
+  <p class="sub">Both earlier drafts were re-checked against the complete official brief pages, not just the one-line summaries.</p>
+
+  <table>
+    <tr><th style="width:24%">Criterion</th><th>PumpTrace · Agnes AI Track 03</th><th>Quick Commerce · MyStartupWave PS 02</th></tr>
+    <tr><td>Judging clarity</td><td>Open challenge. The brief says “final judging rules remain to be confirmed”. No numbers.</td><td><b>Explicit numeric pass/fail targets</b> (15% / 20% / 2 s / 2 min).</td></tr>
+    <tr><td>External dependency</td><td>Must use an Agnes model <i>inside</i> the product. Free tier with RPM limits and 429 handling. Credits ($10 per member) go only to the <b>top 10</b> finalists.</td><td><b>None.</b> Fully offline. No credits are needed.</td></tr>
+    <tr><td>Problem fit to brief</td><td>Pump acoustics is not one of Agnes’s 4 suggested directions (chip design, operators, protein, disaster). Allowed, but a judging risk.</td><td>Matches the brief’s own wording directly (dispatch, ETA, surge, disruption).</td></tr>
+    <tr><td>User-need evidence</td><td>Brief requires the bottleneck to be backed by cited material or user feedback. Technician interviews are hard to get in 3 weeks.</td><td>Synthetic scenarios are explicitly accepted. The problem is public and well documented.</td></tr>
+    <tr><td>Data licence</td><td>MIMII DUE is CC BY-NC-SA, so no commercial use. That weakens the startup story.</td><td>Synthetic data plus OpenStreetMap (ODbL), which is commercial-friendly.</td></tr>
+    <tr><td>Depth of ML / Python</td><td>Light: log-mel features and kNN novelty score.</td><td>Heavy: discrete-event simulator, 2 ML models, OR-Tools optimisation.</td></tr>
+    <tr><td>Demo “wow”</td><td>Upload a WAV and see a chart and a plan.</td><td>A live city map with riders moving. Press “Rain” and watch the KPIs diverge.</td></tr>
+    <tr><td>Build effort</td><td><span class="tag g">LOWER</span> Easier to finish</td><td><span class="tag">HIGHER</span> Needs disciplined scope</td></tr>
+    <tr><td>Startup / VentureX story</td><td>Niche buyer (small plants) facing incumbents Fluke and Emerson.</td><td>Large, fast-growing market and an obvious B2B SaaS buyer.</td></tr>
+    <tr class="win"><td>Verdict</td><td>Strong fallback</td><td>Recommended</td></tr>
+  </table>
+
+  <h2>Every statement, scored</h2>
+  <p class="small">Judgement scores, 1–5. Weights: judging clarity 20%, need 20%, depth 20%, sprint feasibility 20%, stack fit (Next/Node/Python/Docker) 20%.</p>
+  <table>
+    <tr><th>Option</th><th class="c">Clarity</th><th class="c">Need</th><th class="c">Depth</th><th class="c">Feasible</th><th class="c">Stack</th><th class="c">/100</th><th>Main blocker</th></tr>
+    <tr class="win"><td>MyStartupWave PS 02 · Quick Commerce</td><td class="c">5</td><td class="c">5</td><td class="c">5</td><td class="c">3</td><td class="c">5</td><td class="c">92</td><td>Build size</td></tr>
+    <tr><td>Agnes AI · PumpTrace</td><td class="c">3</td><td class="c">4</td><td class="c">3</td><td class="c">5</td><td class="c">4</td><td class="c">76</td><td>API dependency, vague judging</td></tr>
+    <tr><td>Niveus PS 02 · Incident investigation</td><td class="c">4</td><td class="c">5</td><td class="c">5</td><td class="c">3</td><td class="c">4</td><td class="c">84</td><td>Gemini free-tier limits, k8s fault injection</td></tr>
+    <tr><td>Galent · Cost-efficient HR RAG</td><td class="c">4</td><td class="c">4</td><td class="c">3</td><td class="c">5</td><td class="c">3</td><td class="c">76</td><td>Little ML; mostly LLM cost tuning</td></tr>
+    <tr><td>Unisys PS 09 · Smart campus energy</td><td class="c">4</td><td class="c">4</td><td class="c">4</td><td class="c">3</td><td class="c">5</td><td class="c">80</td><td>NDA: Unisys owns IP and you cannot continue the project</td></tr>
+    <tr><td>Cassette Labs · Voice receptionist</td><td class="c">4</td><td class="c">5</td><td class="c">4</td><td class="c">2</td><td class="c">3</td><td class="c">72</td><td>Live telephony and multilingual speech</td></tr>
+    <tr><td>MyStartupWave PS 01 · Catalog Genius</td><td class="c">4</td><td class="c">4</td><td class="c">4</td><td class="c">3</td><td class="c">3</td><td class="c">72</td><td>Image generation and authenticity checks</td></tr>
+    <tr><td>Think Robotics · Customer graph</td><td class="c">3</td><td class="c">4</td><td class="c">4</td><td class="c">3</td><td class="c">3</td><td class="c">68</td><td>Data integration, B2B sources</td></tr>
+    <tr><td>Sahasranshu · Space domain awareness</td><td class="c">3</td><td class="c">4</td><td class="c">5</td><td class="c">2</td><td class="c">3</td><td class="c">68</td><td>Orbital and LiDAR simulation</td></tr>
+    <tr><td>XP Robotics PS 01 / 02</td><td class="c">4</td><td class="c">3</td><td class="c">5</td><td class="c">1</td><td class="c">2</td><td class="c">60</td><td>Robot arm or Isaac Sim with a GPU</td></tr>
+  </table>
+  <p class="small">Unisys PS 01–08 and 10 were not scored individually. The whole Unisys track carries the same NDA and IP restriction.</p>
+</section>
+
+<!-- PAGE 3 : PROBLEM -->
+<section class="page">
+  <div class="hdr"><span><b>CODERED ’26</b> / SwiftGrid</span><span>Problem</span></div>
+  <div class="kicker">The problem</div>
+  <h1>The nearest dark store is often the slowest</h1>
+  <p class="sub">Primary user: the <b>zone operations manager</b> running 3–5 dark stores and 30–50 riders during the evening rush.</p>
+
+  <div class="kpis">
+    <div class="kpi"><div class="v">5,026</div><div class="l">dark stores (Blinkit + Instamart + Zepto), May 2026 [1]</div></div>
+    <div class="kpi"><div class="v">~735</div><div class="l">dark stores in Bengaluru alone, the largest city market (CLSA) [1]</div></div>
+    <div class="kpi"><div class="v">~7M+</div><div class="l">quick-commerce orders a day across the top 3 (Datum, Aug 2026) [1]</div></div>
+    <div class="kpi"><div class="v">+40%</div><div class="l">projected 2026 market growth to ₹1.08 L cr (Equirus) [2]</div></div>
+  </div>
+
+  <h2>What actually goes wrong in a 10-minute promise</h2>
+  <p>A delivery has five stages, each with its own uncertainty: accept → <b>pick and pack</b> → rider assignment → travel → handoff [4]. Industry writing is blunt: “proximity is a proxy for speed, not a guarantee of it” [3]. Picking time grows with basket size and <b>store congestion</b>, not distance [4]. Yet the default rule is still <i>nearest store with stock + first free rider</i>. That rule is exactly the baseline the brief tells us to beat.</p>
+  <div class="grid3">
+    <div class="card"><h3>Queue blindness</h3><p>Store A is 1.2 km away but has 14 baskets waiting at the packing bench. Store B is 2 km away and idle. The nearest-store rule picks A and the order is late.</p></div>
+    <div class="card"><h3>Rush and disruption</h3><p>Rain cuts rider speed and raises demand. Two riders log off. One SKU stocks out. Static rules keep assigning as if nothing changed, and SLA breaches cascade.</p></div>
+    <div class="card"><h3>Riders in the wrong place</h3><p>After drops, riders wait wherever they finished. The next surge starts in a different neighbourhood, so every assignment pays an empty return trip.</p></div>
+  </div>
+
+  <h2>Who feels it</h2>
+  <ul>
+    <li><b>Customer</b>: a wrong ETA, a late order, or a cancelled item. Trust drops.</li>
+    <li><b>Zone ops manager</b>: sees red SLA breaches with no explanation of which stage caused them, and has no safe way to test a new policy before going live.</li>
+    <li><b>Rider</b>: uneven load, long idle gaps and pressure to speed. The brief forbids unsafe speed or workload.</li>
+    <li><b>Business</b>: cost per order rises through idle rider time, failed attempts and refunds. Margin is the whole quick-commerce game.</li>
+  </ul>
+
+  <div class="callout">
+    <h3>Problem statement, in one line</h3>
+    <p>Zone ops teams dispatch orders with distance-only rules that ignore store queues, live stock and rider position. During rushes and disruptions this breaks the 10-minute promise and raises cost per order, and they have no safe way to test a better policy.</p>
+  </div>
+</section>
+
+<!-- PAGE 4 : SOLUTION -->
+<section class="page tight">
+  <div class="hdr"><span><b>CODERED ’26</b> / SwiftGrid</span><span>Solution</span></div>
+  <div class="kicker">The solution</div>
+  <h1>SwiftGrid: dispatch on predicted time, not distance</h1>
+  <p class="sub">One core innovation, three supporting levers, all proven in a reproducible digital twin of a Bengaluru zone.</p>
+
+  <div class="grid2">
+    <div class="card"><h3><span class="tag">CORE</span> Queue-aware joint store + rider dispatch</h3>
+      <p>For every order, list the stores that can fill the whole basket and the eligible riders. Predict the ETA of each (store, rider) pair with ML:<br><b>ETA = max(pack-ready, rider-arrival) + handoff + road time</b>.<br>An OR-Tools assignment solver commits the set that minimises predicted lateness, then cost, every few seconds across all open orders. Stock is reserved atomically.</p></div>
+    <div class="card"><h3><span class="tag g">LEVER 2</span> Smart order batching</h3>
+      <p>Two orders from the same store, going in the same direction, inside a short time window are combined into one trip. This happens only if neither order’s predicted ETA breaks its SLA. It raises orders per rider-hour and cuts cost per order.</p></div>
+    <div class="card"><h3><span class="tag g">LEVER 3</span> Predictive rider positioning</h3>
+      <p>A demand-forecast model predicts orders for the next 15 minutes per H3 hex cell. Idle riders are nudged back to the store expected to be busiest, before the surge arrives.</p></div>
+    <div class="card"><h3><span class="tag g">LEVER 4</span> Disruption and stock-out recovery</h3>
+      <p>Rain increases travel times and demand. A rider shortage triggers re-planning. A stock-out triggers a <b>split order or a substitute SKU</b> instead of a cancellation. Orders not yet picked up are re-assigned and their old reservations released.</p></div>
+  </div>
+
+  <h3>Built-in guardrails (required by the brief)</h3>
+  <ul>
+    <li><b>Rider safety and fairness:</b> speed capped at the urban limit, a maximum number of continuous orders, mandatory breaks and workload balanced across riders. Both policies follow the same rules, and violations are counted (target: 0).</li>
+    <li><b>Explain every decision:</b> “Chose Store B over A: pack queue 3 min vs 9 min, total 9 min vs 13 min.” Ops can see the predicted bottleneck stage for any order.</li>
+    <li><b>Customer ETA at checkout:</b> a quoted ETA appears the moment an order is placed. Its error is tracked against the actual simulated delivery.</li>
+  </ul>
+
+  <h2>Use cases we will demo live</h2>
+  <table>
+    <tr><th style="width:22%">Scenario</th><th>Baseline does</th><th>SwiftGrid does</th></tr>
+    <tr><td>Evening rush (7–9 pm)</td><td>Piles orders on the nearest store and its queue explodes</td><td>Spreads load across stores by predicted queue and batches nearby orders</td></tr>
+    <tr><td>Rain starts at 7:30</td><td>Keeps old ETAs, so SLA breaches pile up</td><td>Updates travel times and ETAs, repositions riders and quotes honest ETAs</td></tr>
+    <tr><td>3 riders go offline</td><td>Orders queue waiting for the “first free” rider</td><td>Re-optimises globally and pulls riders from the quieter store</td></tr>
+    <tr><td>Milk stocks out at Store A</td><td>Cancels the item or the order</td><td>Splits from Store B or offers a substitute and reserves the stock</td></tr>
+  </table>
+
+  <h3>Coverage of the official brief</h3>
+  <p class="small">
+    <span class="chk">✓</span> Operational innovation (dispatch, batching, forecasting) &nbsp;
+    <span class="chk">✓</span> Zone simulator: 4 stores, 40 riders, 4,000 orders a day, 300 SKUs &nbsp;
+    <span class="chk">✓</span> Same-scenario baseline &nbsp;
+    <span class="chk">✓</span> Real-time ops dashboard &nbsp;
+    <span class="chk">✓</span> Surge and disruption adaptation &nbsp;
+    <span class="chk">✓</span> Checkout ETA &nbsp;
+    <b>Optional also covered:</b> predictive positioning, stock-out recovery, rider-aware assignment, real OpenStreetMap roads, a simple customer ordering page.
+  </p>
+</section>
+
+<!-- PAGE 5 : TECH STACK -->
+<section class="page tight">
+  <div class="hdr"><span><b>CODERED ’26</b> / SwiftGrid</span><span>Technology</span></div>
+  <div class="kicker">Slide 3 · Technology stack, dependencies and showstoppers</div>
+  <h1>Technology stack</h1>
+  <table>
+    <tr><th style="width:19%">Layer</th><th style="width:33%">Technology</th><th>Responsibility</th></tr>
+    <tr><td><b>Frontend</b></td><td>Next.js 14 (App Router) + TypeScript, Tailwind CSS + shadcn/ui, MapLibre GL / react-leaflet (OSM), Recharts, Socket.IO client</td><td>Live zone map (stores, riders, orders), store queue and stock panels, side-by-side KPI comparison of baseline vs SwiftGrid, scenario controls (Rush, Rain, Rider shortage, Stock-out), decision-explanation drawer, customer checkout page with ETA.</td></tr>
+    <tr><td><b>Backend</b></td><td>Node.js 20 + Express + TypeScript, Socket.IO, Zod validation, Redis (pub/sub + live state), Prisma</td><td>Scenario run API, order intake, streams simulator events to the dashboard (throttled ticks), REST for run history and KPI reports, and auth for the ops console.</td></tr>
+    <tr><td><b>Simulation (Python)</b></td><td>Python 3.11, FastAPI, <b>SimPy</b> discrete-event engine, NumPy / pandas</td><td>Owns the clock: demand generation (seeded), store pick queues, SKU inventory, rider shifts and breaks, deliveries and disruptions. Runs <i>both</i> policies on identical seeds.</td></tr>
+    <tr><td><b>ML (Python)</b></td><td><b>LightGBM</b> (ETA: pick-time and travel-time regressors), LightGBM / Prophet (15-minute demand forecast per <b>H3</b> hex), scikit-learn, MLflow (model registry)</td><td>Predicts per-stage times from features known at order time (queue length, basket size, hour, rain flag, rider distance, road time). Forecasts demand to drive rider repositioning.</td></tr>
+    <tr><td><b>Optimisation</b></td><td><b>Google OR-Tools</b> (linear sum assignment, CP-SAT for batching)</td><td>Rolling-horizon assignment of open orders to (store, rider) pairs every few seconds. Objective: lateness, then cost, then ETA.</td></tr>
+    <tr><td><b>Maps and routing</b></td><td>OpenStreetMap Bengaluru extract, <b>OSRM</b> (Docker), OSMnx</td><td>Real road travel-time matrix for the zone, precomputed and cached, with a rain speed factor and urban speed cap.</td></tr>
+    <tr><td><b>Data</b></td><td>PostgreSQL 16, Redis 7</td><td>Scenarios, seeds, run logs, per-order decisions, KPI snapshots. Redis holds live state and pub/sub.</td></tr>
+    <tr><td><b>DevOps</b></td><td><b>Docker + Docker Compose</b> (7 services), GitHub Actions CI, pytest, Jest, k6 (load test)</td><td>One-command start: <code>web · api · sim · ml · osrm · postgres · redis</code>. A k6 load test proves &lt;2 s per decision at 500+ active orders.</td></tr>
+  </table>
+
+  <h2>Dependencies and showstoppers, with mitigations</h2>
+  <table>
+    <tr><th style="width:30%">Risk</th><th>Mitigation</th></tr>
+    <tr><td>OSRM preprocessing needs RAM and time</td><td>Use a small Bengaluru zone extract only. Precompute the travel matrix once and commit it as a cached artifact. Fall back to a haversine × road-factor estimate.</td></tr>
+    <tr><td>“ML trained on its own simulator is circular”</td><td>A stochastic simulator with noise and heavy tails. Train, tune and test on <b>different seeds and days</b>. Report the ML ETA against a rule-based ETA to isolate the gain.</td></tr>
+    <tr><td>Latency at 500+ concurrent orders</td><td>Rolling-horizon batches. Candidate pruning (top-k stores and riders by distance). Vectorised ETA inference. Measure p95 and max with k6.</td></tr>
+    <tr><td>Dashboard lag from event flood</td><td>Server-side event throttling (10 Hz), diff updates and a canvas map layer.</td></tr>
+    <tr><td>Map tiles need internet at the venue</td><td>Pre-download a vector-tile pack for the zone and serve it locally.</td></tr>
+    <tr><td>No real company data</td><td>Allowed by the brief. Synthetic, documented assumptions (demand curves, SKU mix, rider speeds) are published in the repo.</td></tr>
+  </table>
+  <p class="small">No paid APIs and no private data. Runs on a standard laptop (8 GB RAM or more), as the brief requires.</p>
+</section>
+
+<!-- PAGE 6 : ARCHITECTURE -->
+<section class="page">
+  <div class="hdr"><span><b>CODERED ’26</b> / SwiftGrid</span><span>Architecture</span></div>
+  <div class="kicker">Slide 5 · Process flow and block diagram</div>
+  <h1>How an order flows through SwiftGrid</h1>
+
+  <div class="flow">
+    <div class="st"><b>1 · Order</b>Basket + location; checkout ETA quoted</div><div class="ar">→</div>
+    <div class="st"><b>2 · Filter</b>Stores with full stock; eligible riders (shift, break, load)</div><div class="ar">→</div>
+    <div class="st hl"><b>3 · Predict</b>ML pick time, rider arrival, road time per pair</div><div class="ar">→</div>
+    <div class="st hl"><b>4 · Optimise</b>OR-Tools assigns and batches across all open orders</div><div class="ar">→</div>
+    <div class="st"><b>5 · Execute</b>Reserve stock, pick, pack, ride, deliver</div><div class="ar">→</div>
+    <div class="st"><b>6 · Learn</b>Log actuals, KPIs, retrain ETA</div>
+  </div>
+  <p class="small">A disruption event (rain, rider loss, stock-out) re-enters step 2 for every order not yet picked up.</p>
+
+  <h2>System architecture (Docker Compose)</h2>
+  <div class="arch">
+    <div class="layer"><div class="lbl">Frontend</div>
+      <div class="box b-web"><b>Ops Dashboard · Next.js</b>Live map · store queues · KPI A/B · scenario controls · decision explainer</div>
+      <div class="box b-web"><b>Customer page · Next.js</b>Place order · checkout ETA · tracking</div>
+    </div>
+    <div class="down">▲▼ WebSocket (Socket.IO) + REST</div>
+    <div class="layer"><div class="lbl">Backend</div>
+      <div class="box b-api"><b>API Gateway · Node.js + Express</b>Run control · order intake · event fan-out · auth · validation (Zod)</div>
+      <div class="box b-data"><b>Redis</b>Live state · pub/sub event bus</div>
+    </div>
+    <div class="down">▲▼ HTTP / Redis streams</div>
+    <div class="layer"><div class="lbl">Python core</div>
+      <div class="box b-py"><b>Simulator · SimPy + FastAPI</b>Clock · demand · store queues · inventory · riders · disruptions</div>
+      <div class="box b-py"><b>Dispatch engine</b>Baseline policy ⟷ SwiftGrid policy · OR-Tools · batching · repositioning</div>
+      <div class="box b-py"><b>ML service</b>LightGBM ETA (pick + travel) · demand forecast (H3) · MLflow</div>
+    </div>
+    <div class="down">▲▼</div>
+    <div class="layer"><div class="lbl">Data and maps</div>
+      <div class="box b-data"><b>PostgreSQL</b>Scenarios · seeds · decisions · KPI snapshots</div>
+      <div class="box b-data"><b>OSRM + OSM</b>Bengaluru road network · travel-time matrix</div>
+    </div>
+  </div>
+
+  <h2>A/B proof loop: what judges see</h2>
+  <div class="flow">
+    <div class="st"><b>Seed + scenario</b>Same orders, rain at 19:30, 3 riders off, stock-out</div><div class="ar">→</div>
+    <div class="st"><b>Run A</b>Baseline: nearest store + first free rider</div><div class="ar">→</div>
+    <div class="st"><b>Run B</b>SwiftGrid policy</div><div class="ar">→</div>
+    <div class="st hl"><b>KPI panel</b>Avg delivery time, on-time %, cost per order, orders per rider-hour, ETA MAE, p95 latency, safety violations</div>
+  </div>
+  <p class="small">Every run is reproducible from <code>scenario.yaml + seed</code>. Judges can re-run it live from the dashboard.</p>
+</section>
+
+<!-- PAGE 7 : NOVELTY / MARKET / REVENUE -->
+<section class="page tight">
+  <div class="hdr"><span><b>CODERED ’26</b> / SwiftGrid</span><span>Novelty, market and revenue</span></div>
+  <div class="kicker">Slide 4 · Novelty, market analysis and revenue model</div>
+  <h1>Why SwiftGrid is different, and who pays</h1>
+
+  <h2>Novelty</h2>
+  <ul>
+    <li><b>Joint store and rider decision on predicted stage times.</b> Most open-source and student dispatchers pick the store, then the rider, by distance. SwiftGrid scores the (store, rider) <i>pair</i> by an ML-predicted pack queue plus travel, and optimises globally across all open orders.</li>
+    <li><b>A digital twin as a policy lab.</b> Ops teams can test a policy (new batching window, new store, rain playbook) on a seeded replica of their zone <i>before</i> going live. This is a capability today’s in-house tools rarely expose to the people running the zone.</li>
+    <li><b>Explainable dispatch.</b> Every assignment carries a human-readable reason and its predicted bottleneck stage. That is unusual in black-box dispatch engines [3][5].</li>
+    <li><b>Recovery instead of cancellation:</b> automatic split orders and substitutions on stock-outs.</li>
+    <li><b>Safety built into the objective:</b> rider fatigue, break and speed constraints are hard rules, not afterthoughts.</li>
+  </ul>
+
+  <h2>Market</h2>
+  <table>
+    <tr><th style="width:30%">Signal</th><th>Data point</th></tr>
+    <tr><td>Size</td><td>About $13 B FY26 GMV (Redseer/Google), about 120% YoY. Equirus: ₹1.08 lakh crore in 2026 (+40%). Estimates vary by definition [1][2].</td></tr>
+    <tr><td>Infrastructure</td><td>5,026 dark stores (top 3, May 2026), up from 3,405 a year earlier. Bengaluru is the largest city market at about 735 [1].</td></tr>
+    <tr><td>Competition</td><td>Blinkit ~48%, Instamart ~24%, Zepto ~22% share (2025). New entrants include Flipkart Minutes, Amazon Now, BB Now and JioMart [1].</td></tr>
+    <tr><td>Pain</td><td>Margins depend on rider utilisation and cost per order. Instamart and Zepto were still loss-making through 2025 [1].</td></tr>
+  </table>
+
+  <h2>Target customers (beachhead first)</h2>
+  <div class="grid3">
+    <div class="card"><h3>1 · Challengers and new entrants</h3><p>Regional grocery chains, pharmacy delivery, D2C brands launching 10–30 minute delivery. They have no in-house dispatch science team.</p></div>
+    <div class="card"><h3>2 · 3PL and dark-store operators</h3><p>Logistics partners running dark stores for multiple brands. They need utilisation and SLA proof.</p></div>
+    <div class="card"><h3>3 · The big three (later)</h3><p>The twin as a planning tool: where to open the next dark store, and rain or festival playbooks.</p></div>
+  </div>
+
+  <h2>Revenue model (hypothesis, to validate in a pilot)</h2>
+  <table>
+    <tr><th style="width:30%">Stream</th><th>Model</th></tr>
+    <tr><td>Dispatch SaaS</td><td>Per dark store per month (hypothesis ₹8–15k per store) or ₹0.50–1 per order dispatched. The price is anchored to measured savings in rider cost per order.</td></tr>
+    <tr><td>Twin and planning studio</td><td>Per-project fee for network what-ifs (new store placement, rider headcount for festival peaks).</td></tr>
+    <tr><td>Pilot path</td><td>A free 4-week <b>shadow mode</b>. SwiftGrid recommends but does not act, and is compared with their live dispatch on late-order rate and cost per order, then converted to paid.</td></tr>
+  </table>
+  <p class="small">Illustration only: 1% of today’s ~5,000 dark stores (50 stores) × ₹10k a month comes to about ₹60 lakh ARR. This is a hypothesis, not a forecast.</p>
+</section>
+
+<!-- PAGE 8 : EVALUATION + PLAN -->
+<section class="page">
+  <div class="hdr"><span><b>CODERED ’26</b> / SwiftGrid</span><span>Evaluation and build plan</span></div>
+  <div class="kicker">How we prove it</div>
+  <h1>Targets judges can re-run</h1>
+  <p class="sub">Zone: one Bengaluru area (e.g. Koramangala–HSR). 4 dark stores, 40 riders, 300 SKUs, about 4,000 orders a day. Scenarios: normal day, evening surge, and surge + rain + rider shortage + stock-out. Test seeds are held out from training seeds.</p>
+  <table>
+    <tr><th style="width:26%">Official target (brief)</th><th style="width:22%">Our goal</th><th>How it is measured</th></tr>
+    <tr><td>≥15% lower avg delivery time <b>or</b> ≥20% higher on-time rate</td><td>Aim for <b>both</b></td><td>Same seed, same orders, A vs B. Cancelled and unfulfilled orders count as SLA misses. The SLA threshold is fixed in advance.</td></tr>
+    <tr><td>No increase in cost per order</td><td>−5% or better</td><td>Rider time + distance + packing labour + failed attempts, at the same unit rates for both runs.</td></tr>
+    <tr><td>&lt;2 s per order at 500+ active orders</td><td>p95 &lt; 500 ms</td><td>k6 and an internal stress scenario. Report p50, p95, max and the decision count.</td></tr>
+    <tr><td>ETA MAE &lt; 2 min</td><td>&lt; 1.5 min</td><td>Checkout quote vs actual simulated delivery, on held-out seeds. Coverage is reported.</td></tr>
+    <tr><td>Safety: no unsafe speed or workload</td><td>0 violations</td><td>Counted per run for both policies.</td></tr>
+    <tr><td>Operational value</td><td>Reported</td><td>Orders per rider-hour, rider idle %, stock-out rate, fairness (Gini of rider load).</td></tr>
+  </table>
+  <p class="small">An ablation isolates each lever: baseline → + queue-aware ETA → + global assignment → + batching → + repositioning.</p>
+
+  <h2>Build plan</h2>
+  <table>
+    <tr><th style="width:20%">Phase</th><th>Scope</th></tr>
+    <tr><td><b>4 Dec</b> · Round 1</td><td>Submit the 6-slide PPT (content on page 9).</td></tr>
+    <tr><td><b>5–11 Dec</b> · Round 2 prototype</td><td>Monorepo and Docker Compose skeleton. SimPy zone simulator with synthetic data. Baseline policy. Rule-based SwiftGrid v1. Next.js live map and KPI panel. First A/B numbers on one seed.</td></tr>
+    <tr><td><b>15–27 Dec</b> · Pre-finale hardening</td><td>OSRM road matrix, LightGBM ETA, OR-Tools global assignment, batching, demand forecast and repositioning, disruption engine, explanation drawer, load test.</td></tr>
+    <tr><td><b>28–29 Dec</b> · 24-hour sprint</td><td>H0–4: clean start, freeze scenarios. H4–12: tune policies and fix gaps found by judges. H12–18: full held-out evaluation and stress test. H18–22: polish UI, customer page, README. H22–24: demo rehearsal and pitch.</td></tr>
+  </table>
+
+  <h3>Team split (4 members)</h3>
+  <div class="grid2">
+    <div class="card"><p><b>M1 · Frontend:</b> Next.js dashboard, map, KPI charts, customer page.</p><p><b>M2 · Backend and DevOps:</b> Node API, Socket.IO, Redis, Postgres, Docker Compose, CI, load test.</p></div>
+    <div class="card"><p><b>M3 · Simulation:</b> SimPy engine, scenarios, baseline policy, OSRM matrix.</p><p><b>M4 · ML and optimisation:</b> LightGBM ETA, demand forecast, OR-Tools dispatch and batching, evaluation.</p></div>
+  </div>
+</section>
+
+<!-- PAGE 9 : SLIDE MAPPING + SOURCES -->
+<section class="page">
+  <div class="hdr"><span><b>CODERED ’26</b> / SwiftGrid</span><span>Submission and sources</span></div>
+  <div class="kicker">Round 1 deck</div>
+  <h1>What goes on each official slide</h1>
+  <table>
+    <tr><th style="width:26%">Template slide</th><th>Content</th></tr>
+    <tr><td>1 · Solution outline / objective</td><td><b>Track:</b> Track 06 Startup Track · MyStartupWave · PS 02 HyperSpeed Quick Commerce. <b>Idea:</b> SwiftGrid, queue-aware dispatch and a digital twin for dark stores. Team name and leader name are yours to fill in.</td></tr>
+    <tr><td>2 · Idea and use cases</td><td>Problem (page 3), the core innovation plus 3 levers, and 4 live use cases (page 4).</td></tr>
+    <tr><td>3 · Stack and showstoppers</td><td>Stack table and risk table (page 5).</td></tr>
+    <tr><td>4 · Novelty, market and revenue</td><td>Page 7.</td></tr>
+    <tr><td>5 · Flow and block diagram</td><td>Order flow, architecture and A/B loop (page 6).</td></tr>
+    <tr><td>6 · Team details</td><td>Leader, phone, email, members 1–3.</td></tr>
+  </table>
+
+  <div class="callout red">
+    <h3>What I need from you before coding</h3>
+    <ul>
+      <li>Confirm or change the <b>pick</b> (SwiftGrid / Quick Commerce, or the PumpTrace fallback).</li>
+      <li>Confirm the <b>scope</b>: core + 3 levers, or drop batching or repositioning for a leaner build.</li>
+      <li>Any <b>stack edits</b> (for example Express vs NestJS, MapLibre vs Leaflet, Prisma vs Drizzle).</li>
+      <li>Team size, so I can finalise the work split. Team name and details go in the PPT.</li>
+    </ul>
+  </div>
+
+  <h2>Sources</h2>
+  <ol class="refs">
+    <li>Quick-commerce market data, compiled: Business Today, “Quick commerce firms go big on dark stores” (Feb 2026); digitalinasia.com, “India Quick Commerce 2026: Blinkit, Zepto, Instamart”; Entrepreneur India (Blinkit daily orders); Deccan Herald, “Quick commerce to clock $70 billion by 2030”.</li>
+    <li>Apparel Resources / NewsBytes: “India’s q-commerce market to grow 40% in 2026 (₹1.08 L cr)”, Equirus. https://apparelresources.com/business-news/retail/indias-q-commerce-market-grow-40-2026-report/</li>
+    <li>Fynd, “Quick commerce order routing: how AI reduces costs and improves ETA” (Jun 2026). https://www.fynd.com/blog/quick-commerce-order-routing-how-ai-reduces-costs-and-improves-eta</li>
+    <li>Rabbitmart Engineering, “Predicting delivery times: accurate ETA”. https://www.rabbitmart.com/blog/engineering-en/predicting-delivery-times-accurate-eta/</li>
+    <li>Analytics Vidhya, “The Data Science Behind Zepto’s 10-Minute Delivery Success” (Oct 2025).</li>
+    <li>Official brief, MyStartupWave PS 02: https://www.codered26.xyz/tracks/track-6/mystartupwave/problems/ps-2</li>
+    <li>Agnes AI PS 01 brief: https://www.codered26.xyz/tracks/track-3/problems/ps-1 · Niveus PS 02: /tracks/track-1/problems/ps-2 · Galent PS 01: /tracks/track-6/galent/problems/ps-1 · Unisys track notice: /tracks/track-5/problems</li>
+    <li>CODERED ’26 homepage, timeline and FAQ: https://www.codered26.xyz/ · Unstop listing.</li>
+    <li>Tools: SimPy, Google OR-Tools, OSRM, OpenStreetMap (ODbL), LightGBM, Uber H3, Docker Compose.</li>
+  </ol>
+  <p class="small">Event pages were checked on 3 Dec 2026. The brochure and the Rules PDF on Google Drive need sign-in and were not readable, so verify any brochure-only requirement (for example, a Round 1 video) on Unstop. Market figures come from third-party trackers and vary by definition. Revenue figures are hypotheses.</p>
+</section>
+
+</body>
+</html>
