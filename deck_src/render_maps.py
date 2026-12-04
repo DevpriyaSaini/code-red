@@ -31,6 +31,16 @@ AMBER = "#ffc53d"
 CYAN = "#38e1ff"
 VIOLET = "#9b7bff"
 BG = (5, 7, 13)
+THEME = os.environ.get("DECK_THEME", "")
+if THEME == "codered":  # official CODERED'26 template palette: black, gold, purple, red
+    OUT = os.path.join(HERE, "assets_codered")
+    os.makedirs(OUT, exist_ok=True)
+    LIME = "#ffb534"    # SwiftGrid route -> template gold
+    CORAL = "#ff2b36"   # baseline route -> CODERED red
+    AMBER = "#ffb534"
+    CYAN = "#e3b8ff"    # riders -> light purple
+    VIOLET = "#a855f7"
+    BG = (0, 0, 0)
 
 with open(ZONE, encoding="utf8") as f:
     Z = json.load(f)
@@ -118,6 +128,14 @@ ROAD_STYLE = {
     "tertiary_link": ("#5f86d6", 0.8, 3),
 }
 RES_STYLE = ("#22396e", 0.55, 2)
+if THEME == "codered":
+    ROAD_STYLE = {
+        "trunk": ("#f3e8ff", 2.4, 5), "trunk_link": ("#f3e8ff", 1.6, 5),
+        "primary": ("#d8b4fe", 2.1, 5), "primary_link": ("#d8b4fe", 1.4, 5),
+        "secondary": ("#a855f7", 1.6, 4), "secondary_link": ("#a855f7", 1.1, 4),
+        "tertiary": ("#6b2fa8", 1.0, 3), "tertiary_link": ("#6b2fa8", 0.8, 3),
+    }
+    RES_STYLE = ("#2a1340", 0.55, 2)
 
 
 def _bloom(img, radii=((3, 0.9), (10, 0.8), (28, 0.7), (70, 0.5))):
@@ -182,6 +200,8 @@ def render(w, h, center, width_km, routes=(), riders=0, road_gain=1.0, seed=7,
 
 
 def font(name, size, weight=None):
+    if THEME == "codered" and "Inter" in name:
+        return ImageFont.truetype("C:/Windows/Fonts/arialbd.ttf", size)
     f = ImageFont.truetype(os.path.join(FONTS, name), size)
     if weight:
         try:
@@ -205,7 +225,7 @@ def pin_label(img, view, lat, lon, text, color=AMBER, dx=26, dy=-26, size=34, su
     bx = x + dx if dx >= 0 else x + dx - bw
     by = y + dy - bh / 2
     d.line([(x, y), (bx if dx >= 0 else bx + bw, by + bh / 2)], fill=color + "cc", width=3)
-    d.rounded_rectangle([bx, by, bx + bw, by + bh], radius=size * 0.4, fill=(8, 12, 24, 215),
+    d.rounded_rectangle([bx, by, bx + bw, by + bh], radius=size * 0.4, fill=(0, 0, 0, 215) if THEME == "codered" else (8, 12, 24, 215),
                         outline=color, width=3)
     d.text((bx + size * 0.45, by + size * 0.22), text, font=f, fill="white")
     if sub:

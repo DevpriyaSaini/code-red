@@ -1,9 +1,10 @@
 # Export the deck to PDF and per-slide PNG previews using PowerPoint (COM).
-# Usage: powershell -ExecutionPolicy Bypass -File export_pdf.ps1
+# Usage: powershell -ExecutionPolicy Bypass -File export_pdf.ps1 [-Name CODERED26_SwiftGrid_Round1]
+param([string]$Name = "CODERED26_SwiftGrid_Round1")
 $ErrorActionPreference = "Stop"
 $root = Split-Path -Parent $PSScriptRoot
-$pptx = Join-Path $root "CODERED26_SwiftGrid_Round1.pptx"
-$pdf = Join-Path $root "CODERED26_SwiftGrid_Round1.pdf"
+$pptx = Join-Path $root "$Name.pptx"
+$pdf = Join-Path $root "$Name.pdf"
 $prev = Join-Path $PSScriptRoot "preview"
 New-Item -ItemType Directory -Force $prev | Out-Null
 
@@ -19,7 +20,8 @@ try {
     }
     $pres.Close()
 } finally {
-    $app.Quit()
+    # never close PowerPoint if the user has other decks open
+    if ($app.Presentations.Count -eq 0) { $app.Quit() }
     [System.Runtime.InteropServices.Marshal]::ReleaseComObject($app) | Out-Null
 }
 Write-Output "PDF: $pdf"

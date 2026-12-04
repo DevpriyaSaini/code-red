@@ -1,772 +1,568 @@
-"""Build the CODERED'26 Round 1 deck (6 slides, 16:9) for SwiftGrid.
+"""Build the CODERED'26 Round 1 deck (6 slides, 16:9) for SwiftGrid in the OFFICIAL template theme.
 
-    python render_maps.py      # once (or when zone.json changes): glowing map PNGs
-    python build_deck.py       # writes ../CODERED26_SwiftGrid_Round1.pptx
-    powershell -File export_pdf.ps1   # PDF + PNG previews via PowerPoint
+Theme = the CODERED'26 PPT template: black canvas with the template's own gold/purple orbs,
+white Arial titles ("IDEA/APPROACH DETAILS", "TEAM DETAILS"), white Arial body and the red
+"CODERED'26" mark bottom-right. Backgrounds in theme/ are rendered from the template PDF with its
+placeholder text removed (slide 1 keeps the logo strip and the Spectral title lockup).
 
-App screenshots: drop PNGs into deck_src/screens/ and set SCREENSHOTS below
-(or pass --shot2 path --shot5 path). Slot 2 = the map panel on slide 2,
-slot 5 = the KPI panel in the A/B proof loop on slide 5. Images are
-cover-fitted into the slot, so any aspect ratio works.
+    DECK_THEME=codered python render_maps.py   # themed maps -> assets_codered/
+    python build_deck.py                       # -> ../CODERED26_SwiftGrid_Round1.pptx
+    powershell -File export_pdf.ps1            # PDF + PNG previews via PowerPoint
+
+Portal screenshots are read from shots/ (mission_3d, mission_split, evaluate, order).
 """
 import argparse
 import os
 
-from pptx import Presentation
-from pptx.util import Inches, Pt, Emu
-from pptx.dml.color import RGBColor
-from pptx.enum.shapes import MSO_SHAPE, MSO_CONNECTOR
-from pptx.enum.text import PP_ALIGN, MSO_ANCHOR
-from pptx.enum.dml import MSO_LINE
-from pptx.oxml.ns import qn
 from lxml import etree
 from PIL import Image
-
-import text_render as TR
+from pptx import Presentation
+from pptx.dml.color import RGBColor
+from pptx.enum.dml import MSO_LINE
+from pptx.enum.shapes import MSO_CONNECTOR, MSO_SHAPE
+from pptx.enum.text import MSO_ANCHOR, PP_ALIGN
+from pptx.oxml.ns import qn
+from pptx.util import Inches, Pt
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-ASSETS = os.path.join(HERE, "assets")
+THEME = os.path.join(HERE, "theme")
+MAPS = os.path.join(HERE, "assets_codered")
+SHOTS = os.path.join(HERE, "shots")
 OUT = os.path.join(HERE, "..", "CODERED26_SwiftGrid_Round1.pptx")
 
-# ---------- screenshot slots (fill later) ----------
-SCREENSHOTS = {
-    2: None,  # e.g. os.path.join(HERE, "screens", "dashboard_map.png")
-    5: None,  # e.g. os.path.join(HERE, "screens", "kpi_panel.png")
-}
-
 TEAM_NAME = "[Team Name]"
-TEAM_LEADER = "[Team Leader]"
+TEAM_LEADER = "[Team Leader Name]"
+TRACK = "Track 06 · Startup Track  |  MyStartupWave · PS 02 HyperSpeed Quick Commerce"
 
-# ---------- design tokens ----------
-BG = "05070d"
-PANEL = "0b1020"
-LIME = "c8ff3d"
-CYAN = "38e1ff"
-VIOLET = "9b7bff"
-AMBER = "ffc53d"
-CORAL = "ff4d6d"
-RED = "e8202a"
-WHITE = "ffffff"
-BODY = "c9d1e6"
-MUTED = "8b97b8"
-BODY_FONT = "Arial"
-MONO_FONT = "Consolas"
+# ---------- template palette ----------
+GOLD = "F5B544"      # template gold orb, brightened for text
+PURPLE = "C084FC"    # template purple orb, brightened for text
+RED = "ED2024"       # CODERED'26 red (exact template value)
+BASE = "FF5A63"      # baseline / bad (red family, readable on black)
+WHITE = "FFFFFF"
+BODY = "E6E6EA"
+MUTED = "A6A6B4"
+BLACK = "000000"
+FONT = "Arial"
 
 SW, SH = 13.333, 7.5
-TOTAL = 6
 
 
 def rgb(h):
     return RGBColor.from_string(h.upper())
 
 
-# ---------- low-level helpers ----------
+def shot(name):
+    p = os.path.join(SHOTS, name)
+    return p if os.path.exists(p) else None
+
+
+# ---------- primitives ----------
 def _alpha(fill_el, alpha):
     clr = fill_el.find(qn("a:srgbClr"))
-    for a in clr.findall(qn("a:alpha")):
-        clr.remove(a)
     el = etree.SubElement(clr, qn("a:alpha"))
     el.set("val", str(int(alpha * 100000)))
 
 
-def _glow(shape, color, rad_pt=6, alpha=0.35):
-    spPr = shape._element.spPr
-    eff = spPr.find(qn("a:effectLst"))
-    if eff is None:
-        eff = etree.SubElement(spPr, qn("a:effectLst"))
-    g = etree.SubElement(eff, qn("a:glow"))
-    g.set("rad", str(int(Pt(rad_pt))))
-    c = etree.SubElement(g, qn("a:srgbClr"))
-    c.set("val", color.upper())
-    a = etree.SubElement(c, qn("a:alpha"))
-    a.set("val", str(int(alpha * 100000)))
-
-
-def box(slide, x, y, w, h, fill=PANEL, fill_alpha=0.82, line=None, line_w=1.0,
-        radius=0.12, glow=None, shape=MSO_SHAPE.ROUNDED_RECTANGLE, dash=False):
-    s = slide.shapes.add_shape(shape, Inches(x), Inches(y), Inches(w), Inches(h))
+def panel(s, x, y, w, h, line=GOLD, fill=BLACK, alpha=0.62, lw=1.0, radius=0.08, dash=False,
+          shape=MSO_SHAPE.ROUNDED_RECTANGLE):
+    b = s.shapes.add_shape(shape, Inches(x), Inches(y), Inches(w), Inches(h))
     if shape == MSO_SHAPE.ROUNDED_RECTANGLE:
-        s.adjustments[0] = min(0.5, radius / min(w, h))
+        b.adjustments[0] = min(0.5, radius / min(w, h))
     if fill is None:
-        s.fill.background()
+        b.fill.background()
     else:
-        s.fill.solid()
-        s.fill.fore_color.rgb = rgb(fill)
-        if fill_alpha < 1:
-            _alpha(s.fill._xPr.find(qn("a:solidFill")), fill_alpha)
+        b.fill.solid()
+        b.fill.fore_color.rgb = rgb(fill)
+        if alpha < 1:
+            _alpha(b.fill._xPr.find(qn("a:solidFill")), alpha)
     if line is None:
-        s.line.fill.background()
+        b.line.fill.background()
     else:
-        s.line.color.rgb = rgb(line)
-        s.line.width = Pt(line_w)
+        b.line.color.rgb = rgb(line)
+        b.line.width = Pt(lw)
         if dash:
-            s.line.dash_style = MSO_LINE.DASH
-    if glow:
-        _glow(s, glow, rad_pt=5, alpha=0.30)
-    s.shadow.inherit = False
-    s.text_frame.text = ""
-    return s
+            b.line.dash_style = MSO_LINE.DASH
+    b.shadow.inherit = False
+    b.text_frame.text = ""
+    return b
 
 
-def card(slide, x, y, w, h, color, glow=True, fill_alpha=0.80):
-    return box(slide, x, y, w, h, line=color, line_w=1.0, glow=color if glow else None,
-               fill_alpha=fill_alpha)
+def rule(s, x, y, w, color=WHITE, alpha=0.18, h=0.012):
+    return panel(s, x, y, w, h, line=None, fill=color, alpha=alpha, shape=MSO_SHAPE.RECTANGLE)
 
 
-def R(text, size=10, color=BODY, bold=False, font=BODY_FONT, spc=None, italic=False):
-    return dict(text=text, size=size, color=color, bold=bold, font=font, spc=spc, italic=italic)
+def R(text, size=10, color=BODY, bold=False, spc=None):
+    return dict(text=text, size=size, color=color, bold=bold, spc=spc)
 
 
-def text(slide, x, y, w, h, paras, anchor="top", align="left", fill=None, margin=0.0):
-    """paras: list of paragraphs; paragraph = list of R() runs or dict(runs=[...], after=pt, line=1.0)."""
-    tb = slide.shapes.add_textbox(Inches(x), Inches(y), Inches(w), Inches(h))
+def text(s, x, y, w, h, paras, anchor="top", align="left", line=1.0):
+    tb = s.shapes.add_textbox(Inches(x), Inches(y), Inches(w), Inches(h))
     tf = tb.text_frame
     tf.word_wrap = True
     tf.auto_size = None
     for side in ("left", "right", "top", "bottom"):
-        setattr(tf, f"margin_{side}", Inches(margin))
-    tf.vertical_anchor = {"top": MSO_ANCHOR.TOP, "middle": MSO_ANCHOR.MIDDLE,
-                          "bottom": MSO_ANCHOR.BOTTOM}[anchor]
-    if fill:
-        tb.fill.solid()
-        tb.fill.fore_color.rgb = rgb(fill)
-    first = True
-    for p in paras:
+        setattr(tf, f"margin_{side}", 0)
+    tf.vertical_anchor = {"top": MSO_ANCHOR.TOP, "middle": MSO_ANCHOR.MIDDLE, "bottom": MSO_ANCHOR.BOTTOM}[anchor]
+    for i, p in enumerate(paras):
         if isinstance(p, list):
             p = dict(runs=p)
-        para = tf.paragraphs[0] if first else tf.add_paragraph()
-        first = False
-        para.alignment = {"left": PP_ALIGN.LEFT, "center": PP_ALIGN.CENTER,
-                          "right": PP_ALIGN.RIGHT}[p.get("align", align)]
+        para = tf.paragraphs[0] if i == 0 else tf.add_paragraph()
+        para.alignment = {"left": PP_ALIGN.LEFT, "center": PP_ALIGN.CENTER, "right": PP_ALIGN.RIGHT}[p.get("align", align)]
         if p.get("after") is not None:
             para.space_after = Pt(p["after"])
         if p.get("before") is not None:
             para.space_before = Pt(p["before"])
-        para.line_spacing = p.get("line", 1.0)
+        para.line_spacing = p.get("line", line)
         for r in p["runs"]:
             run = para.add_run()
             run.text = r["text"]
             f = run.font
             f.size = Pt(r["size"])
             f.bold = r["bold"]
-            f.italic = r["italic"]
-            f.name = r["font"]
+            f.name = FONT
             f.color.rgb = rgb(r["color"])
             if r["spc"]:
                 run._r.get_or_add_rPr().set("spc", str(int(r["spc"])))
     return tb
 
 
-def png(slide, path, x, y, w=None, h=None, alt=None):
-    if w is None and h is None:
-        im = Image.open(path)
-        w = im.width / TR.PPI
-    pic = slide.shapes.add_picture(path, Inches(x), Inches(y),
-                                   Inches(w) if w else None, Inches(h) if h else None)
-    if alt:
-        pic._element.nvPicPr.cNvPr.set("descr", alt)
-    return pic
+def label(s, x, y, txt, color=GOLD, w=5.0, size=9):
+    text(s, x, y, w, 0.24, [[R(txt, size, color, True, spc=150)]])
 
 
-def cover_image(slide, path, x, y, w, h, alt=None):
-    """Place an image cover-fitted (center-cropped) into the box."""
-    im = Image.open(path)
-    ir = im.width / im.height
-    br = w / h
-    pic = slide.shapes.add_picture(path, Inches(x), Inches(y), Inches(w), Inches(h))
-    if ir > br:  # too wide -> crop left/right
-        c = (1 - br / ir) / 2
-        pic.crop_left = c
-        pic.crop_right = c
+def image(s, path, x, y, w, h, alt=None, border=GOLD, crop=None):
+    """Cover-fit an image into the box (optional manual crop = (l, t, r, b) fractions)."""
+    pic = s.shapes.add_picture(path, Inches(x), Inches(y), Inches(w), Inches(h))
+    if crop:
+        pic.crop_left, pic.crop_top, pic.crop_right, pic.crop_bottom = crop
     else:
-        c = (1 - ir / br) / 2
-        pic.crop_top = c
-        pic.crop_bottom = c
+        im = Image.open(path)
+        ir, br = im.width / im.height, w / h
+        if ir > br:
+            c = (1 - br / ir) / 2
+            pic.crop_left = pic.crop_right = c
+        else:
+            c = (1 - ir / br) / 2
+            pic.crop_top = pic.crop_bottom = c
     if alt:
         pic._element.nvPicPr.cNvPr.set("descr", alt)
+    if border:
+        pic.line.color.rgb = rgb(border)
+        pic.line.width = Pt(1.0)
     return pic
 
 
-def arrow(slide, x1, y1, x2, y2, color=MUTED, width=1.25, head=True, dash=False, tail=False):
-    c = slide.shapes.add_connector(MSO_CONNECTOR.STRAIGHT, Inches(x1), Inches(y1), Inches(x2), Inches(y2))
+def arrow(s, x1, y1, x2, y2, color=WHITE, width=1.25, head=True, dash=False):
+    c = s.shapes.add_connector(MSO_CONNECTOR.STRAIGHT, Inches(x1), Inches(y1), Inches(x2), Inches(y2))
     c.line.color.rgb = rgb(color)
     c.line.width = Pt(width)
     if dash:
         c.line.dash_style = MSO_LINE.DASH
-    ln = c.line._get_or_add_ln()
     if head:
-        te = etree.SubElement(ln, qn("a:tailEnd"))
+        te = etree.SubElement(c.line._get_or_add_ln(), qn("a:tailEnd"))
         te.set("type", "triangle"); te.set("w", "med"); te.set("len", "med")
-    if tail:
-        he = etree.SubElement(ln, qn("a:headEnd"))
-        he.set("type", "triangle"); he.set("w", "med"); he.set("len", "med")
     return c
 
 
-def pill(slide, x, y, label, color, size=7, h=0.22, filled=False):
-    w = len(label) * (size * 0.0083 + 0.0139) + 0.2
-    s = box(slide, x, y, w, h, fill=color, fill_alpha=1.0 if filled else 0.14, line=color,
-            line_w=0.75, radius=h / 2)
-    tf = s.text_frame
-    tf.margin_left = tf.margin_right = Inches(0.02)
-    tf.margin_top = tf.margin_bottom = Inches(0)
+def chip(s, x, y, txt, color=PURPLE, size=8, h=0.24, filled=False):
+    w = len(txt) * size * 0.0085 + 0.22
+    b = panel(s, x, y, w, h, line=color, fill=color if filled else BLACK, alpha=1 if filled else 0.5,
+              lw=0.75, radius=h / 2)
+    tf = b.text_frame
+    tf.margin_left = tf.margin_right = tf.margin_top = tf.margin_bottom = 0
     tf.vertical_anchor = MSO_ANCHOR.MIDDLE
     tf.word_wrap = False
     p = tf.paragraphs[0]
     p.alignment = PP_ALIGN.CENTER
     r = p.add_run()
-    r.text = label
+    r.text = txt
     r.font.size = Pt(size)
     r.font.bold = True
-    r.font.name = BODY_FONT
-    r.font.color.rgb = rgb(BG if filled else color)
-    r._r.get_or_add_rPr().set("spc", "100")
+    r.font.name = FONT
+    r.font.color.rgb = rgb(BLACK if filled else WHITE)
     return w
 
 
-def tech_pills(slide, x, y, max_w, labels, color, size=8, h=0.25, gap=0.07):
+def chips(s, x, y, max_w, labels, color, size=8, h=0.24, gap=0.06):
     cx, cy = x, y
     for lb in labels:
-        w = len(lb) * size * 0.0082 + 0.2
+        w = len(lb) * size * 0.0085 + 0.22
         if cx + w > x + max_w:
-            cx = x
-            cy += h + gap
-        s = box(slide, cx, cy, w, h, fill=color, fill_alpha=0.10, line=color, line_w=0.75, radius=h / 2)
-        tf = s.text_frame
-        tf.margin_left = tf.margin_right = Inches(0.02)
-        tf.margin_top = tf.margin_bottom = Inches(0)
-        tf.vertical_anchor = MSO_ANCHOR.MIDDLE
-        tf.word_wrap = False
-        p = tf.paragraphs[0]
-        p.alignment = PP_ALIGN.CENTER
-        r = p.add_run()
-        r.text = lb
-        r.font.size = Pt(size)
-        r.font.bold = True
-        r.font.name = BODY_FONT
-        r.font.color.rgb = rgb(WHITE)
+            cx, cy = x, cy + h + gap
+        chip(s, cx, cy, lb, color, size, h)
         cx += w + gap
     return cy + h
 
 
-def kicker(slide, left, right, x=0.5, y=0.36):
-    text(slide, x, y, 12.3, 0.25, [[R(left + "  ·  ", 9, MUTED, True, spc=250),
-                                     R(right, 9, AMBER, True, spc=250)]])
+# ---------- template chrome ----------
+def bg(s, name):
+    s.background.fill.solid()
+    s.background.fill.fore_color.rgb = rgb(BLACK)
+    s.shapes.add_picture(os.path.join(THEME, name), 0, 0, Inches(SW), Inches(SH))
 
 
-def section_label(slide, x, y, label, color, w=4.0):
-    box(slide, x, y + 0.055, 0.09, 0.09, fill=color, fill_alpha=1, radius=0.045)
-    text(slide, x + 0.17, y, w, 0.22, [[R(label, 8.5, color, True, spc=200)]])
+def codered_mark(s):
+    # template: Arial Bold, #ED2024, bottom-right (pdf 1169,697 on a 1440x810 page)
+    text(s, 10.82, 6.42, 2.2, 0.35, [[R("CODERED’26", 18.8, RED, True)]])
 
 
-def headline(slide, runs, size=27, x=0.5, y=0.66, max_w=8.0, name="h"):
-    p, w, h = TR.rich_text(runs, size, max_width_in=max_w, name=name)
-    alt = "".join(t for t, _ in runs)
-    png(slide, p, x - 0.03, y, w=w, alt=alt)
-    return y + h
+def footer(s, n, note=None):
+    text(s, 0.3, 7.05, 7.5, 0.22, [[R("SWIFTGRID", 8, WHITE, True, spc=200),
+                                     R(f"   ·   {n} / 6", 8, MUTED, True)]
+                                    + ([R("   ·   " + note, 7, MUTED)] if note else [])])
 
 
-def hand(slide, txt, x, y, color="#ffc53d", size=20, arrow_dir=None, arrow_len=0.6, rotate=-3,
-         max_w=4.0):
-    p, w, h = TR.note(txt, color, size, arrow_dir, arrow_len, rotate, max_width_in=max_w)
-    png(slide, p, x, y, w=w, alt=txt)
-    return w, h
-
-
-def background(slide, path=None):
-    bg = slide.background
-    bg.fill.solid()
-    bg.fill.fore_color.rgb = rgb(BG)
-    if path:
-        slide.shapes.add_picture(path, 0, 0, Inches(SW), Inches(SH))
-
-
-def footer(slide, n, extra=None):
-    text(slide, 0.5, 7.08, 4.5, 0.25, [[R("SWIFTGRID", 8, WHITE, True, spc=250),
-                                        R("  ·  " + TEAM_NAME.upper(), 8, MUTED, True, spc=150),
-                                        R(f"     {n:02d} / {TOTAL:02d}", 8, AMBER, True, spc=150)]])
-    if extra:
-        text(slide, 4.2, 7.1, 6.6, 0.25, [[R(extra, 6.5, MUTED)]], align="center")
-    p, w, h = TR.codered_mark(15)
-    png(slide, p, SW - 0.45 - w, 7.25 - h / 2, w=w, alt="CODERED’26")
-
-
-def screenshot_slot(slide, slot, x, y, w, h, fallback, alt, border=LIME):
-    """Drop-in slot: uses SCREENSHOTS[slot] if set, else the fallback render."""
-    path = SCREENSHOTS.get(slot) or fallback
-    cover_image(slide, path, x, y, w, h, alt=alt)
-    box(slide, x, y, w, h, fill=None, line=border, line_w=1.0, radius=0.08, glow=border)
-    return path is not fallback
-
-
-def left_fade_overlay():
-    """RGBA overlay: dark on the left for legible text, transparent on the right."""
-    import numpy as np
-    path = os.path.join(ASSETS, "s1_overlay.png")
-    W, H = 1600, 900
-    xx = np.linspace(0, 1, W)[None, :].repeat(H, 0)
-    yy = np.linspace(0, 1, H)[:, None].repeat(W, 1)
-    a = np.clip((0.66 - xx) / 0.30, 0, 1) ** 1.3 * 0.93
-    a = np.maximum(a, np.clip((yy - 0.84) / 0.16, 0, 1) * 0.75)
-    rgba = np.zeros((H, W, 4), np.uint8)
-    rgba[..., 0], rgba[..., 1], rgba[..., 2] = 5, 7, 13
-    rgba[..., 3] = (a * 255).astype(np.uint8)
-    Image.fromarray(rgba, "RGBA").save(path)
-    return path
+def content_slide(prs, prompt, headline):
+    """Template slides 2–5: 'IDEA/APPROACH DETAILS' (Arial, white) + prompt + red mark."""
+    s = prs.slides.add_slide(prs.slide_layouts[6])
+    bg(s, "bg_content.jpg")
+    text(s, 0.27, 0.3, 5.4, 1.3, [[R("IDEA/APPROACH", 40.8, WHITE)], [R("DETAILS", 40.8, WHITE)]], line=0.92)
+    text(s, 5.75, 0.4, 7.3, 0.4, [[R(prompt, 19, WHITE, True)]])
+    text(s, 5.75, 0.86, 7.3, 0.7, [[R(h, 13, c, True) for h, c in headline]])
+    codered_mark(s)
+    return s
 
 
 # ======================================================================
 def slide1(prs):
     s = prs.slides.add_slide(prs.slide_layouts[6])
-    background(s, os.path.join(ASSETS, "map_persp.png"))
-    # left legibility gradient: stacked translucent panels
-    s.shapes.add_picture(left_fade_overlay(), 0, 0, Inches(SW), Inches(SH))
-    # official template header strip (logos recreated as text)
-    box(s, 0, 0, SW, 0.72, fill=WHITE, fill_alpha=1, radius=0, shape=MSO_SHAPE.RECTANGLE)
-    box(s, 0, 0.72, SW, 0.04, fill=RED, fill_alpha=1, radius=0, shape=MSO_SHAPE.RECTANGLE)
-    box(s, 0.5, 0.25, 0.22, 0.22, fill=RED, fill_alpha=1, radius=0.03)
-    text(s, 0.85, 0.2, 6.5, 0.34, [[R("BMS INSTITUTE OF TECHNOLOGY & MANAGEMENT", 12.5, "0b1020", True, spc=80)]],
-         anchor="middle")
-    text(s, 7.0, 0.2, 5.83, 0.34, [[R("CODE RED 2026", 12.5, RED, True, spc=80),
-                                    R("  ·  E-CELL BMSIT&M", 12.5, "0b1020", True, spc=80)]],
-         anchor="middle", align="right")
-
-    p, w, h = TR.rich_text([("CODERED’26", "#e8202a")], 58, font=TR.PLAYFAIR, weight=900,
-                           max_width_in=9, tracking=0.0, name="codered_big")
-    png(s, p, 0.45, 1.0, w=w, alt="CODERED’26")
-    y = 1.0 + h + 0.02
-    text(s, 0.5, y, 7, 0.4, [[R("Solution Outline / Objective", 20, WHITE)]])
-    y += 0.62
-    p, w, h = TR.rich_text([("SwiftGrid", "#ffffff")], 46, max_width_in=8, name="title_swiftgrid")
-    png(s, p, 0.46, y, w=w, alt="SwiftGrid")
-    y += h + 0.05
-    p, w, h = TR.rich_text([("Dispatch on ", "#ffffff"), ("predicted time,", "#ffc53d"),
-                            ("not distance.", "#ffffff")], 21, weight=700, max_width_in=5.6,
-                           name="pitch")
-    png(s, p, 0.47, y, w=w, alt="Dispatch on predicted time, not distance")
-    y += h + 0.12
-    text(s, 0.5, y, 6.6, 0.75, [[R("A live digital twin and dispatch engine for one Bengaluru zone of dark stores "
-                                   "(Koramangala–HSR–BTM). It picks the store and rider together on predicted "
-                                   "packing queue, stock and road time, explains every decision, and proves its gains "
-                                   "against a nearest-store baseline on the same seeded day.", 10.5, BODY)]])
-
-    cy = 5.3
-    card(s, 0.5, cy, 6.9, 1.6, AMBER)
-    rows = [("TRACK NAME & IDEA NUMBER", "Track 06 · Startup Track — MyStartupWave · PS 02 HyperSpeed Quick Commerce"),
-            ("TEAM NAME", TEAM_NAME),
-            ("TEAM LEADER NAME", TEAM_LEADER)]
-    for i, (k, v) in enumerate(rows):
-        yy = cy + 0.15 + i * 0.47
-        text(s, 0.72, yy + 0.04, 2.1, 0.3, [[R(k, 7.5, AMBER, True, spc=150)]])
-        text(s, 2.85, yy, 4.45, 0.42, [[R(v, 11.5 if i else 10.5, WHITE, True)]])
-        if i < 2:
-            box(s, 0.72, yy + 0.43, 6.46, 0.01, fill="ffffff", fill_alpha=0.10, radius=0,
-                shape=MSO_SHAPE.RECTANGLE)
-    hand(s, "nearest isn't fastest", 7.75, 4.5, "#ffc53d", 22, "up-right", 0.55)
-    # legend
-    lx, ly = 9.0, 6.55
-    box(s, lx - 0.15, ly - 0.06, 4.15, 0.38, fill=BG, fill_alpha=0.78, line="2a3350", radius=0.19)
-    for i, (lbl, col) in enumerate([("SwiftGrid route", LIME), ("Baseline route", CORAL),
-                                    ("Rider", CYAN), ("Dark store", AMBER)]):
-        xx = lx + [0, 1.25, 2.45, 3.1][i]
-        box(s, xx, ly + 0.07, 0.12, 0.12, fill=col, fill_alpha=1, radius=0.06)
-        text(s, xx + 0.17, ly, 1.2, 0.26, [[R(lbl, 8, BODY, True)]])
-    footer(s, 1)
+    bg(s, "bg_title.jpg")  # logo strip + red Spectral CODERED'26 + "Solution Outline/ Objective"
+    # product lockup, right of "Objective"
+    text(s, 6.25, 4.42, 6.6, 0.62, [[R("SwiftGrid", 34, GOLD, True)]])
+    text(s, 6.27, 5.02, 6.6, 0.36, [[R("Dispatch on predicted time, not distance.", 15, WHITE, True)]])
+    # template fields (pdf x=111, y=591/624/657 -> 1.03in, 5.47/5.78/6.08in; Arial Bold 28.2 -> 18.8pt)
+    fields = [("Track Name & Idea Number: ", TRACK, 13.5),
+              ("Team Name: ", TEAM_NAME, 16),
+              ("Team Leader Name: ", TEAM_LEADER, 16)]
+    for i, (k, v, sz) in enumerate(fields):
+        text(s, 1.03, 5.47 + i * 0.305, 12.0, 0.3, [[R(k, 18.8, WHITE, True), R(v, sz, GOLD, True)]],
+             anchor="bottom")
+    text(s, 1.03, 6.55, 11.5, 0.6, [[R(
+        "A live digital twin + dispatch engine for one Bengaluru dark-store zone (Koramangala–HSR–BTM, real OSM roads). "
+        "It picks store and rider together on ML-predicted pack queue, stock and road time, explains every call, "
+        "and proves the gain against a nearest-store baseline on the same seeded orders.", 10.5, BODY)]])
 
 
 # ======================================================================
 def slide2(prs):
-    s = prs.slides.add_slide(prs.slide_layouts[6])
-    background(s, os.path.join(ASSETS, "bg_dim.png"))
-    kicker(s, "IDEA/APPROACH DETAILS", "IDEA / SOLUTION / PROTOTYPE & USE CASES")
-    headline(s, [("The nearest store is often the ", "#ffffff"), ("slowest.", "#ffc53d")], 27, max_w=7.7,
-             name="h2")
-    text(s, 8.75, 0.72, 4.1, 0.95, [
-        dict(runs=[R("PROBLEM, IN ONE LINE", 7.5, AMBER, True, spc=200)], after=3),
-        [R("Zone ops teams dispatch with distance-only rules that ignore store queues, live stock and "
-           "rider position. Rushes and disruptions break the 10-minute promise and raise cost per order.",
-           9.5, BODY)]])
-
-    top = 1.86
-    # ---- column A: problem
-    ax, aw = 0.5, 4.05
-    section_label(s, ax, top, "WHAT GOES WRONG", CORAL)
-    probs = [("Nearest ≠ fastest", "Proximity is a proxy for speed, not a guarantee. Pick time grows with queue and basket, not distance."),
-             ("Queue blindness", "Store A is 1.1 km away with 14 baskets queued; Store B is 2 km away and idle. The rule picks A."),
-             ("Rush & disruption", "Rain slows riders, two log off, a SKU stocks out — static rules keep assigning; SLA breaches cascade."),
-             ("Riders in the wrong place", "Riders idle where they dropped; the next surge starts elsewhere, so every trip starts empty.")]
+    s = content_slide(prs, "Idea / Solution / Prototype & Use Cases",
+                      [("The nearest store is often the slowest. ", WHITE),
+                       ("SwiftGrid dispatches on predicted time.", GOLD)])
+    top = 1.85
+    # ---- A: problem + map
+    ax, aw = 0.3, 3.95
+    label(s, ax, top, "THE PROBLEM")
+    probs = [("Nearest ≠ fastest", "Pick time grows with queue and basket size, not distance."),
+             ("Queue blindness", "S1 is 1.1 km away with 14 baskets queued; S4 is 2 km and idle. Distance rules pick S1."),
+             ("Rush & disruption", "Rain, riders logging off, stock-outs: static rules keep assigning and SLA breaches cascade."),
+             ("Riders in the wrong place", "Riders idle where they dropped; the next surge starts elsewhere.")]
     for i, (t, d) in enumerate(probs):
-        yy = top + 0.3 + i * 0.56
-        text(s, ax, yy, 0.4, 0.3, [[R(f"0{i+1}", 11, CORAL, True, font=MONO_FONT)]])
-        text(s, ax + 0.4, yy, aw - 0.4, 0.55, [dict(runs=[R(t, 10, WHITE, True)], after=1),
-                                              [R(d, 8.5, BODY)]])
-    my = top + 0.3 + 4 * 0.56 + 0.06
-    mh = 6.88 - my
-    screenshot_slot(s, 2, ax, my, aw, mh, os.path.join(ASSETS, "map_story.png"),
-                    "Real OSM roads: nearest store S1 (1.1 km, 14 baskets queued) vs S4 (2.0 km, idle)", border=LIME)
-    pill(s, ax + 0.1, my + 0.1, "REAL OSM ROADS · KORAMANGALA", CYAN, size=6.5, filled=False)
-    hand(s, "nearest isn't fastest!", ax + 2.25, my + 0.08, "#ffc53d", 16, None, rotate=-4)
+        y = top + 0.3 + i * 0.6
+        text(s, ax, y, 0.38, 0.3, [[R(f"0{i+1}", 12, RED, True)]])
+        text(s, ax + 0.4, y, aw - 0.4, 0.6, [dict(runs=[R(t, 10.5, WHITE, True)], after=1), [R(d, 8.5, BODY)]])
+    my = top + 0.3 + 4 * 0.6 + 0.05
+    image(s, os.path.join(MAPS, "map_story.png"), ax, my, aw, 6.85 - my,
+          alt="Real OSM roads: nearest store S1 (busy) in red vs SwiftGrid's pick S4 (idle) in gold")
+    text(s, ax + 0.1, my + 0.06, aw - 0.2, 0.25, [[R("REAL OSM ROADS  ·  ", 7, WHITE, True, spc=100),
+                                                  R("baseline route", 7, BASE, True), R("  vs  ", 7, WHITE, True),
+                                                  R("SwiftGrid route", 7, GOLD, True)]])
 
-    # ---- column B: solution
-    bx, bw = 4.75, 3.95
-    section_label(s, bx, top, "THE FIX · 1 CORE + 3 LEVERS", LIME)
-    cy, ch = top + 0.3, 1.78
-    card(s, bx, cy, bw, ch, LIME)
-    pill(s, bx + 0.15, cy + 0.14, "CORE", LIME, filled=True)
-    text(s, bx + 0.15, cy + 0.42, bw - 0.3, ch - 0.5, [
+    # ---- B: solution
+    bx, bw = 4.5, 4.0
+    label(s, bx, top, "THE FIX  ·  1 CORE + 3 LEVERS")
+    cy, ch = top + 0.3, 1.62
+    panel(s, bx, cy, bw, ch, GOLD)
+    chip(s, bx + 0.14, cy + 0.12, "CORE", GOLD, filled=True)
+    text(s, bx + 0.14, cy + 0.42, bw - 0.28, ch - 0.45, [
         dict(runs=[R("Queue-aware joint store + rider dispatch", 11, WHITE, True)], after=3),
-        dict(runs=[R("Each (store that can fill the whole basket × eligible rider) pair is scored by ML-predicted time:", 8.5, BODY)], after=3),
-        dict(runs=[R("ETA = max(pack-ready, rider-arrival) + handoff + road", 8.5, LIME, True, font=MONO_FONT)], after=3),
-        [R("OR-Tools commits the set that minimises predicted lateness, then cost, across all open orders "
-           "every few seconds. Stock is reserved atomically.", 8.5, BODY)]])
-    levers = [("LEVER 2", CYAN, "Smart order batching", "Same store, same direction, short window → one trip, only if neither order's ETA breaks SLA."),
-              ("LEVER 3", VIOLET, "Predictive rider positioning", "LightGBM forecasts the next 15 min of orders per H3 hex; idle riders move before the surge."),
-              ("LEVER 4", AMBER, "Disruption & stock-out recovery", "Rain, rider loss or stock-out re-plans unpicked orders; split or substitute instead of cancel.")]
-    ly = cy + ch + 0.12
-    lh = (6.88 - ly - 0.2) / 3
-    for i, (tag, col, t, d) in enumerate(levers):
-        yy = ly + i * (lh + 0.1)
-        card(s, bx, yy, bw, lh, col)
-        pw = pill(s, bx + 0.15, yy + 0.12, tag, col)
-        text(s, bx + 0.25 + pw, yy + 0.09, bw - pw - 0.4, 0.28, [[R(t, 10, WHITE, True)]])
-        text(s, bx + 0.15, yy + 0.4, bw - 0.3, lh - 0.42, [[R(d, 8.5, BODY)]])
+        dict(runs=[R("Every (store with full basket × eligible rider) pair is scored on ML-predicted time:", 8.5, BODY)], after=3),
+        dict(runs=[R("ETA = max(pack-ready, rider-arrival) + handoff + road", 8.5, GOLD, True)], after=3),
+        [R("OR-Tools commits the lowest-lateness set across all open orders every 10 s.", 8.5, BODY)]])
+    levers = [("BATCHING", PURPLE, "Same store, same direction → one trip, only if no order breaks its SLA."),
+              ("PREDICTIVE REPOSITIONING", PURPLE, "LightGBM forecasts 15-min demand per store/H3 hex; idle riders move before the surge."),
+              ("STOCK-OUT & DISRUPTION RECOVERY", GOLD, "Rain, rider loss or stock-out re-plans unpicked orders; substitute or split instead of cancel.")]
+    ly, lh = cy + ch + 0.1, 0.8
+    for i, (t, col, d) in enumerate(levers):
+        y = ly + i * (lh + 0.08)
+        panel(s, bx, y, bw, lh, col)
+        text(s, bx + 0.14, y + 0.09, bw - 0.28, 0.25, [[R(f"LEVER {i+2}  ", 8, col, True, spc=100), R(t, 9.5, WHITE, True)]])
+        text(s, bx + 0.14, y + 0.36, bw - 0.28, lh - 0.38, [[R(d, 8.5, BODY)]])
 
-    # ---- column C: use cases
-    cx, cw = 8.9, 3.95
-    section_label(s, cx, top, "4 LIVE USE CASES · SAME SEED, A vs B", AMBER)
-    uses = [("Evening rush · 7–9 pm", "Piles orders on the nearest store; its pack queue explodes.",
-             "Spreads load by predicted queue and batches nearby orders."),
-            ("Rain starts at 19:30", "Keeps old ETAs, so SLA breaches pile up.",
-             "Updates travel times and ETAs, repositions riders, quotes honest ETAs."),
-            ("3 riders go offline", "Orders wait for the “first free” rider.",
-             "Re-optimises globally; pulls riders from the quieter store."),
-            ("Milk stocks out at Store A", "Cancels the item or the whole order.",
-             "Splits from Store B or offers a substitute and reserves stock.")]
-    uy = top + 0.3
-    uh = (6.88 - uy - 3 * 0.1) / 4
-    for i, (t, a, b) in enumerate(uses):
-        yy = uy + i * (uh + 0.1)
-        card(s, cx, yy, cw, uh, "ffffff", glow=False, fill_alpha=0.78)
-        s.shapes[-1].line.color.rgb = rgb("2a3350")
-        text(s, cx + 0.15, yy + 0.08, cw - 0.3, 0.25, [[R(f"0{i+1}  ", 9.5, AMBER, True, font=MONO_FONT),
-                                                       R(t, 10, WHITE, True)]])
-        for j, (lab, col, d) in enumerate([("BASELINE", CORAL, a), ("SWIFTGRID", LIME, b)]):
-            ry = yy + 0.38 + j * 0.34
-            text(s, cx + 0.15, ry + 0.015, 0.85, 0.2, [[R(lab, 7, col, True, spc=120)]])
-            text(s, cx + 0.98, ry, cw - 1.1, 0.34, [[R(d, 8.5, BODY if j == 0 else WHITE)]])
+    # ---- C: prototype screenshot + use cases
+    cx, cw = 8.75, 4.3
+    label(s, cx, top, "PROTOTYPE  ·  LIVE PORTAL (RUNNING)")
+    sh = cw * 9 / 16
+    p = shot("mission_3d.png")
+    if p:
+        image(s, p, cx, top + 0.3, cw, sh, alt="SwiftGrid Mission Control: live 3D zone map, A vs B KPIs, decisions")
+    text(s, cx, top + 0.33 + sh, cw, 0.22, [[R("Mission Control: live 3D twin · A vs B KPIs · explained decisions · disruption buttons", 7, MUTED)]])
+    uy = top + 0.62 + sh
+    label(s, cx, uy, "USE CASES  ·  SAME SEED, A vs B", PURPLE)
+    uses = [("Evening rush", "spreads load by predicted pack queue + batches"),
+            ("Rain at 19:30", "re-times every ETA, repositions riders"),
+            ("6 riders log off", "global re-assignment across stores"),
+            ("Stock-out at S1", "substitute or split from S2, no cancel")]
+    for i, (t, d) in enumerate(uses):
+        y = uy + 0.28 + i * 0.3
+        text(s, cx, y, cw, 0.28, [[R(f"0{i+1}  ", 9, GOLD, True), R(t + "  →  ", 9.5, WHITE, True), R(d, 8.5, BODY)]])
     footer(s, 2)
 
 
 # ======================================================================
 def slide3(prs):
-    s = prs.slides.add_slide(prs.slide_layouts[6])
-    background(s, os.path.join(ASSETS, "bg_dim.png"))
-    kicker(s, "IDEA/APPROACH DETAILS", "TECHNOLOGY STACK & DEPENDENCIES / SHOW STOPPERS")
-    headline(s, [("Real roads. Real ML. Runs ", "#ffffff"), ("offline.", "#ffc53d")], 27, max_w=8.0, name="h3")
-    # stats
-    for i, (num, col, lab) in enumerate([("6,848", "#c8ff3d", "OSM ROAD NODES"), ("17,458", "#ffc53d", "ROAD SEGMENTS")]):
-        x = 9.05 + i * 1.95
-        p, w, h = TR.rich_text([(num, col)], 22, max_width_in=3, name=f"stat3_{i}")
-        png(s, p, x, 0.62, w=w, alt=num)
-        text(s, x + 0.02, 0.62 + h, 1.9, 0.22, [[R(lab, 7, MUTED, True, spc=150)]])
-    text(s, 9.07, 1.36, 3.8, 0.25, [[R("Koramangala–HSR–BTM, from OpenStreetMap (ODbL)", 8, BODY)]])
-
-    top = 1.86
-    lx, lw = 0.5, 7.55
-    section_label(s, lx, top, "FINAL STACK · DOCKER COMPOSE, 5 SERVICES", LIME, w=6)
+    s = content_slide(prs, "Technology Stack & Dependencies / Show-stoppers",
+                      [("Real roads. Real ML. ", WHITE), ("One docker compose up, fully offline.", GOLD)])
+    top = 1.85
+    lx, lw = 0.3, 8.0
+    label(s, lx, top, "FINAL STACK  ·  DOCKER COMPOSE, 5 SERVICES")
     layers = [
-        ("Frontend", "web · :3000", CYAN, ["Next.js 14", "TypeScript", "Tailwind", "MapLibre GL", "Recharts", "Socket.IO client"],
-         "Live zone map (stores, riders, orders), side-by-side A/B KPIs, scenario controls (rush, rain, rider shortage, stock-out), decision explainer, customer checkout with ETA."),
-        ("Backend", "api · :4000", VIOLET, ["Node.js 20", "Express", "TypeScript", "Socket.IO", "Redis pub/sub", "PostgreSQL (pg)"],
-         "Run control and order intake; fans out ~5 live frames/s from Redis to the dashboard; run and evaluation history in Postgres."),
-        ("Engine", "engine · :8000 · Python", LIME, ["Python 3.11", "FastAPI", "SimPy", "LightGBM", "Google OR-Tools", "Uber H3", "OSMnx + SciPy Dijkstra"],
-         "SimPy discrete-event twin owns the clock: seeded demand, pick queues, inventory, rider shifts, disruptions. Runs Baseline and SwiftGrid in lockstep. LightGBM ETA + 15-min demand forecast per H3 hex; OR-Tools global assignment and batching; routing in-engine on the real OSM graph."),
-        ("Infra", "5 services", AMBER, ["Docker Compose", "web · api · engine · redis · postgres"],
-         "One command: docker compose up. No paid APIs or keys; runs offline on an 8 GB laptop."),
+        ("Frontend", "web · :3000", PURPLE, ["Next.js 14", "TypeScript", "Tailwind", "MapLibre GL (3D)", "Recharts", "Socket.IO client"],
+         "Mission Control (live map, A/B KPIs, disruptions, decision explainer), Evaluation Lab, Customer App with instant ETA quote."),
+        ("Backend", "api · :4000", PURPLE, ["Node.js 20", "Express", "TypeScript", "Socket.IO", "Redis pub/sub", "PostgreSQL", "zod"],
+         "Proxies the engine, fans out ~5 live frames/s from Redis to the browser, stores run + evaluation history in Postgres."),
+        ("ML / Engine", "engine · :8000 · Python", GOLD, ["Python 3.12", "FastAPI", "SimPy", "LightGBM", "OR-Tools", "Uber H3", "OSMnx + SciPy Dijkstra"],
+         "SimPy twin runs Baseline and SwiftGrid in lockstep on identical seeded demand. LightGBM ETA (18 features) + 15-min demand "
+         "forecast; OR-Tools assignment; routing on 6,848 real OSM nodes / 17,458 segments."),
+        ("Deploy", "5 containers", GOLD, ["Docker Compose", "web", "api", "engine", "redis", "postgres"],
+         "No paid APIs or keys. Runs on an 8 GB laptop; 6 engine + 22 API tests green."),
     ]
-    heights = [0.98, 0.98, 1.42, 0.98]
-    yy = top + 0.3
-    for (name, sub, col, pills_, desc), hh in zip(layers, heights):
-        card(s, lx, yy, lw, hh, col)
-        text(s, lx + 0.18, yy + 0.14, 1.45, 0.3, [[R(name, 12, WHITE, True)]])
-        text(s, lx + 0.18, yy + 0.42, 1.45, 0.5, [[R(sub, 8, col, True, font=MONO_FONT)]])
-        dw = 5.65 if name != "Infra" else 3.3
-        end = tech_pills(s, lx + 1.75, yy + 0.15, 5.72, pills_, col, gap=0.06)
-        text(s, lx + 1.75, end + 0.08, dw, hh - (end - yy) - 0.1, [[R(desc, 8.5, BODY)]])
-        yy += hh + 0.1
-    hand(s, "no API keys · no 429s · no Wi-Fi drama", lx + 5.15, yy - 0.62, "#ffc53d", 14, None,
-         rotate=-3, max_w=2.3)
+    heights = [0.92, 0.92, 1.2, 0.85]
+    y = top + 0.3
+    for (name, sub, col, tags, desc), hh in zip(layers, heights):
+        panel(s, lx, y, lw, hh, col)
+        text(s, lx + 0.16, y + 0.12, 1.55, 0.3, [[R(name, 12, WHITE, True)]])
+        text(s, lx + 0.16, y + 0.42, 1.55, 0.45, [[R(sub, 8, col, True)]])
+        end = chips(s, lx + 1.8, y + 0.12, lw - 1.95, tags, col, size=7.5, h=0.22)
+        text(s, lx + 1.8, end + 0.07, lw - 1.95, hh - (end - y) - 0.08, [[R(desc, 8.5, BODY)]])
+        y += hh + 0.08
 
-    # risks
-    rx, rw = 8.3, 4.55
-    section_label(s, rx, top, "SHOWSTOPPERS → MITIGATIONS", CORAL)
-    ry0 = top + 0.3
-    card(s, rx, ry0, rw, 6.88 - ry0, CORAL, glow=True)
+    rx, rw = 8.55, 4.5
+    label(s, rx, top, "SHOW-STOPPERS → MITIGATION", BASE)
+    ry = top + 0.3
+    rb = 4.62
+    panel(s, rx, ry, rw, rb - ry, BASE)
     risks = [
-        ("Routing (was OSRM)", "Now in-engine: SciPy/Dijkstra on the OSM graph, store→node trees cached. No OSRM container, no heavy preprocessing, fully offline."),
-        ("“ML trained on its own simulator”", "Stochastic sim with noise and heavy tails; train/test on different seeds and days; ML ETA reported against a rule-based ETA."),
-        ("< 2 s per decision at 500+ orders", "Rolling-horizon batches, top-k candidate pruning, vectorised ETA inference; p50/p95/max logged every run."),
-        ("Dashboard lag from event flood", "Server-side throttling (~5 frames/s), decimated routes, WebGL map layers."),
-        ("Map tiles need venue internet", "Roads are drawn from our own zone.json vector data; no tile server, no internet."),
-        ("No real company data", "Allowed by the brief. Synthetic, documented assumptions (demand curves, SKU mix, rider speeds) in the repo."),
+        ("OSRM too heavy →", "routing in-engine: Dijkstra on the OSM graph, cached trees."),
+        ("“ML on its own sim” →", "noisy sim, train seeds ≠ test seeds; ML beats rule ETA."),
+        ("< 2 s at 500+ orders →", "vectorised scoring: p95 5.4 ms at 1,486 active."),
+        ("Rush ETA error 2.54 min →", "open; next: live ETA re-quotes on rain.", True),
+        ("No venue internet →", "roads from our own vector zone.json, no tiles."),
+        ("No company data →", "synthetic, documented assumptions (allowed)."),
     ]
-    rh = (6.88 - ry0 - 0.16) / len(risks)
-    for i, (r, m) in enumerate(risks):
-        yy = ry0 + 0.1 + i * rh
-        text(s, rx + 0.18, yy, rw - 0.36, rh, [dict(runs=[R(r, 9.5, CORAL if i else LIME, True)], after=4),
-                                               [R(m, 8.2, BODY)]])
-        if i < len(risks) - 1:
-            box(s, rx + 0.18, yy + rh - 0.06, rw - 0.36, 0.008, fill="ffffff", fill_alpha=0.10, radius=0,
-                shape=MSO_SHAPE.RECTANGLE)
-    pill(s, rx + 1.95, ry0 + 0.1, "NOW IN-ENGINE", LIME, filled=True, size=6.5, h=0.2)
+    rh = (rb - ry - 0.12) / len(risks)
+    for i, r in enumerate(risks):
+        yy = ry + 0.08 + i * rh
+        text(s, rx + 0.14, yy, rw - 0.28, rh, [[R(r[0] + " ", 8.5, BASE if len(r) > 2 else GOLD, True), R(r[1], 8, BODY)]],
+             anchor="middle")
+    p = shot("order.png")
+    if p:
+        iy = rb + 0.12
+        ih = 6.3 - iy
+        iw = ih * 16 / 9
+        image(s, p, rx, iy, iw, ih, alt="SwiftGrid Customer App: basket, delivery pin and instant ETA quote")
+        text(s, rx + iw + 0.12, iy, rw - iw - 0.12, ih, [
+            dict(runs=[R("CUSTOMER APP", 8, GOLD, True, spc=120)], after=3),
+            [R("Drop a pin, fill a basket, get an honest ETA + the store SwiftGrid picked, side by side with the baseline quote.", 8, BODY)]])
     footer(s, 3)
 
 
 # ======================================================================
 def slide4(prs):
-    s = prs.slides.add_slide(prs.slide_layouts[6])
-    background(s, os.path.join(ASSETS, "bg_dim.png"))
-    kicker(s, "IDEA/APPROACH DETAILS", "NOVELTY / MARKET ANALYSIS / REVENUE MODEL")
-    headline(s, [("Every minute is ", "#ffffff"), ("margin.", "#ffc53d")], 30, max_w=8.5, name="h4")
-    text(s, 8.75, 0.72, 4.1, 0.9, [
-        dict(runs=[R("WHO PAYS", 7.5, AMBER, True, spc=200)], after=3),
-        [R("Quick-commerce margins live and die on rider utilisation and cost per order. "
-           "SwiftGrid sells measured savings on both.", 9.5, BODY)]])
-    stats = [("5,026", "#ffc53d", "dark stores (Blinkit + Instamart + Zepto), May 2026 — up from 3,405"),
-             ("~735", "#ffc53d", "dark stores in Bengaluru alone, the largest city market (CLSA)"),
-             ("~7M+", "#38e1ff", "quick-commerce orders a day across the top 3 (Datum, Aug 2026)"),
-             ("+40%", "#c8ff3d", "projected 2026 market growth to ₹1.08 L cr (Equirus)")]
-    tw, gap, ty, th = 2.95, 0.18, 1.9, 0.98
+    s = content_slide(prs, "Novelty / Market Analysis / Revenue Model",
+                      [("Every minute is margin. ", WHITE), ("We sell measured savings per order.", GOLD)])
+    stats = [("5,026", GOLD, "dark stores (Blinkit + Instamart + Zepto), May 2026, up from 3,405"),
+             ("~735", GOLD, "dark stores in Bengaluru alone, the largest city market"),
+             ("7M+", PURPLE, "quick-commerce orders a day across the top 3"),
+             ("−23%", GOLD, "cost per order in our rush twin (₹74 → ₹57), 5 seeds")]
+    tw, g, ty, th = 3.08, 0.15, 1.85, 0.88
     for i, (n, col, lab) in enumerate(stats):
-        x = 0.5 + i * (tw + gap)
-        card(s, x, ty, tw, th, col.strip("#"), fill_alpha=0.7)
-        p, w, h = TR.rich_text([(n, col)], 24, max_width_in=3, name=f"stat4_{i}")
-        png(s, p, x + 0.15, ty + 0.1, w=w, alt=n)
-        text(s, x + 0.17, ty + 0.12 + h, tw - 0.3, th - h - 0.15, [[R(lab, 8, BODY)]])
-    hand(s, "our test zone is here", 6.1, 1.18, "#ffc53d", 16, "down-left", 0.45, rotate=-2)
+        x = 0.3 + i * (tw + g)
+        panel(s, x, ty, tw, th, col)
+        text(s, x + 0.14, ty + 0.08, 1.25, 0.72, [[R(n, 24, col, True)]], anchor="middle")
+        text(s, x + 1.38, ty + 0.1, tw - 1.5, th - 0.16, [[R(lab, 8.5, BODY)]], anchor="middle")
 
-    cy, ch, cw, g = 3.05, 3.83, 4.0, 0.175
-    cols = [0.5, 0.5 + cw + g, 0.5 + 2 * (cw + g)]
+    cy, ch, cw, g = 2.88, 3.42, 4.16, 0.15
+    xs = [0.3 + i * (cw + g) for i in range(3)]
     # novelty
-    x = cols[0]
-    card(s, x, cy, cw, ch, LIME)
-    pill(s, x + 0.15, cy + 0.14, "NOVELTY", LIME, filled=True)
-    nov = [("Joint store + rider decision", "scores each (store, rider) pair on ML-predicted pack queue + travel and optimises globally — not store-then-rider by distance."),
-           ("Digital twin as a policy lab", "test a batching window, a new store or a rain playbook on a seeded replica before going live."),
-           ("Explainable dispatch", "every assignment carries a human-readable reason and its predicted bottleneck stage."),
-           ("Recovery, not cancellation", "automatic split orders and substitutes on stock-outs."),
-           ("Safety in the objective", "speed cap, breaks and fair rider load are hard rules, not afterthoughts.")]
-    text(s, x + 0.15, cy + 0.48, cw - 0.3, ch - 0.55,
-         [dict(runs=[R("▸ ", 10, LIME, True), R(a + " — ", 10, WHITE, True), R(b, 9.5, BODY)], after=9) for a, b in nov])
+    x = xs[0]
+    panel(s, x, cy, cw, ch, GOLD)
+    chip(s, x + 0.14, cy + 0.12, "NOVELTY", GOLD, filled=True)
+    nov = [("Joint store + rider decision", "on predicted pack queue + travel, optimised globally."),
+           ("Twin as a policy lab", "test a batching rule or rain playbook on a seeded replica first."),
+           ("Explainable dispatch", "every assignment carries its reason and bottleneck."),
+           ("Recovery, not cancellation", "substitute or split on stock-outs."),
+           ("Safety in the objective", "speed cap, breaks, fair load are hard rules.")]
+    text(s, x + 0.14, cy + 0.46, cw - 0.28, ch - 0.5,
+         [dict(runs=[R("▸ ", 9.5, GOLD, True), R(a + " — ", 9.5, WHITE, True), R(b, 9, BODY)], after=6) for a, b in nov])
     # market
-    x = cols[1]
-    card(s, x, cy, cw, ch, CYAN)
-    pill(s, x + 0.15, cy + 0.14, "MARKET", CYAN, filled=True)
-    mk = [("Size", "~$13 B FY26 GMV, ~120% YoY (Redseer); ₹1.08 L cr in 2026 (Equirus)."),
-          ("Competition", "Blinkit ~48%, Instamart ~24%, Zepto ~22%; new: Flipkart Minutes, Amazon Now, BB Now, JioMart."),
-          ("Pain", "Instamart and Zepto were loss-making through 2025; margin = rider utilisation and cost per order.")]
-    paras = [dict(runs=[R(a + "  ", 8.5, CYAN, True, spc=100), R(b, 9, BODY)], after=6) for a, b in mk]
-    paras.append(dict(runs=[R("TARGET CUSTOMERS · BEACHHEAD FIRST", 7.5, AMBER, True, spc=150)], before=6, after=5))
-    for i, (a, b) in enumerate([("Challengers & new entrants", "regional grocery, pharmacy, D2C brands launching 10–30 min delivery, with no dispatch science team."),
-                                ("3PL & dark-store operators", "run stores for many brands; need utilisation and SLA proof."),
-                                ("The big three (later)", "the twin as a planning tool: next store location, rain and festival playbooks.")]):
-        paras.append(dict(runs=[R(f"{i+1}  ", 9.5, AMBER, True, font=MONO_FONT), R(a + " — ", 9.5, WHITE, True), R(b, 9, BODY)], after=6))
-    text(s, x + 0.15, cy + 0.48, cw - 0.3, ch - 0.55, paras)
+    x = xs[1]
+    panel(s, x, cy, cw, ch, PURPLE)
+    chip(s, x + 0.14, cy + 0.12, "MARKET", PURPLE, filled=True)
+    paras = [dict(runs=[R(a + "  ", 8.5, PURPLE, True), R(b, 9, BODY)], after=5) for a, b in [
+        ("SIZE", "~$13 B FY26 GMV, ~120% YoY; ₹1.08 L cr projected 2026 (+40%)."),
+        ("PLAYERS", "Blinkit ~48%, Instamart ~24%, Zepto ~22%; Flipkart Minutes, Amazon Now, BB Now entering."),
+        ("PAIN", "Margins hinge on rider utilisation and cost per order.")]]
+    paras.append(dict(runs=[R("WHO BUYS FIRST", 8, GOLD, True, spc=120)], before=3, after=4))
+    for i, (a, b) in enumerate([("Challengers", "regional grocery, pharmacy, D2C brands with no dispatch-science team."),
+                                ("3PL / dark-store operators", "need utilisation + SLA proof per brand."),
+                                ("The big three", "twin as a planning tool (store placement, festival staffing).")]):
+        paras.append(dict(runs=[R(f"{i+1}  ", 9, GOLD, True), R(a + " — ", 9, WHITE, True), R(b, 8.5, BODY)], after=4))
+    text(s, x + 0.14, cy + 0.46, cw - 0.28, ch - 0.5, paras)
     # revenue
-    x = cols[2]
-    card(s, x, cy, cw, ch, AMBER)
-    pill(s, x + 0.15, cy + 0.14, "REVENUE MODEL", AMBER, filled=True)
-    rv = [("Dispatch SaaS", "₹8–15k per dark store / month, or ₹0.50–1 per order dispatched — anchored to measured savings in rider cost per order."),
-          ("Twin & planning studio", "per-project fee for network what-ifs: new store placement, festival rider headcount."),
-          ("Pilot path", "free 4-week shadow mode: SwiftGrid recommends, doesn't act; compared with live dispatch on late-order rate and cost per order → paid.")]
-    text(s, x + 0.15, cy + 0.48, cw - 0.3, 2.2,
-         [dict(runs=[R(a, 9, WHITE, True)], after=1) if False else
-          dict(runs=[R("▸ ", 9.5, AMBER, True), R(a + " — ", 9.5, WHITE, True), R(b, 9, BODY)], after=7) for a, b in rv])
-    box(s, x + 0.15, cy + 2.62, cw - 0.3, 0.008, fill="ffffff", fill_alpha=0.12, radius=0, shape=MSO_SHAPE.RECTANGLE)
-    p, w, h = TR.rich_text([("≈ ₹60 L ARR", "#ffc53d")], 20, max_width_in=4, name="arr")
-    png(s, p, x + 0.13, cy + 2.72, w=w, alt="approx Rs 60 lakh ARR")
-    text(s, x + 0.15, cy + 2.78 + h, cw - 0.3, 0.45, [[R("Illustration: 1% of ~5,000 dark stores (50) × ₹10k / month. "
-                                                         "A hypothesis to validate in a pilot, not a forecast.", 7.5, MUTED)]])
-    footer(s, 4, extra="Sources: CLSA, Datum, Equirus, Redseer (2026). Estimates vary by definition; revenue figures are hypotheses.")
+    x = xs[2]
+    panel(s, x, cy, cw, ch, GOLD)
+    chip(s, x + 0.14, cy + 0.12, "REVENUE MODEL", GOLD, filled=True)
+    rv = [("Dispatch SaaS", "₹8–15k per dark store / month, or ₹0.50–1 per order, anchored to measured savings."),
+          ("Planning studio", "per-project fee for network what-ifs on the twin."),
+          ("Pilot path", "free 4-week shadow mode: recommend, don't act; compare late-rate and cost/order → paid.")]
+    text(s, x + 0.14, cy + 0.46, cw - 0.28, 1.95,
+         [dict(runs=[R("▸ ", 9.5, GOLD, True), R(a + " — ", 9.5, WHITE, True), R(b, 9, BODY)], after=6) for a, b in rv])
+    rule(s, x + 0.14, cy + 2.42, cw - 0.28)
+    text(s, x + 0.14, cy + 2.5, cw - 0.28, 0.42, [[R("≈ ₹60 L ARR", 20, GOLD, True)]])
+    text(s, x + 0.14, cy + 2.92, cw - 0.28, 0.45, [[R("1% of ~5,000 dark stores × ₹10k / month. "
+                                                      "A hypothesis to validate in pilots.", 7.5, MUTED)]])
+    footer(s, 4, "Sources: CLSA, Datum, Equirus, Redseer (2026); savings measured in our twin, 5 seeds.")
 
 
 # ======================================================================
 def slide5(prs):
-    s = prs.slides.add_slide(prs.slide_layouts[6])
-    background(s, os.path.join(ASSETS, "bg_dim.png"))
-    kicker(s, "IDEA/APPROACH DETAILS", "PROCESS FLOW / BLOCK DIAGRAM")
-    headline(s, [("From tap to doorstep in ", "#ffffff"), ("six", "#ffc53d"), (" steps.", "#ffffff")], 27,
-             max_w=10, name="h5")
-
-    # ---- order flow
-    top = 1.42
-    section_label(s, 0.5, top, "HOW AN ORDER FLOWS", CYAN)
-    steps = [("ORDER", "Basket + location; checkout ETA quoted instantly", CYAN),
-             ("FILTER", "Stores with full stock; eligible riders (shift, break, load)", CYAN),
-             ("PREDICT", "LightGBM pick time, rider arrival, road time per pair", VIOLET),
-             ("OPTIMISE", "OR-Tools assigns + batches across all open orders", LIME),
-             ("EXECUTE", "Reserve stock → pick → pack → ride → deliver", AMBER),
-             ("LEARN", "Log actuals and KPIs; retrain the ETA model", LIME)]
-    bw, gap, by, bh = 1.83, 0.274, top + 0.3, 1.02
+    s = content_slide(prs, "Process Flow / Block Diagram & Measured Results",
+                      [("Tap to doorstep in six steps, ", WHITE), ("proven A vs B on the same orders.", GOLD)])
+    top = 1.85
+    steps = [("ORDER", "Basket + location; ETA quoted at checkout", PURPLE),
+             ("FILTER", "Stores with full stock; eligible riders", PURPLE),
+             ("PREDICT", "LightGBM pack-ready, rider arrival, road time", GOLD),
+             ("OPTIMISE", "OR-Tools assigns + batches all open orders", GOLD),
+             ("EXECUTE", "Reserve stock → pick → pack → ride", PURPLE),
+             ("LEARN", "Log actuals, KPIs; retrain ETA", GOLD)]
+    bw, gap, bh = 1.97, 0.18, 0.92
     centers = []
     for i, (t, d, col) in enumerate(steps):
-        x = 0.5 + i * (bw + gap)
-        card(s, x, by, bw, bh, col)
-        c = box(s, x + 0.13, by + 0.13, 0.28, 0.28, fill=col, fill_alpha=1, radius=0.14)
+        x = 0.3 + i * (bw + gap)
+        panel(s, x, top, bw, bh, col)
+        c = panel(s, x + 0.12, top + 0.12, 0.28, 0.28, line=None, fill=col, alpha=1, radius=0.14)
         tf = c.text_frame
         tf.margin_left = tf.margin_right = tf.margin_top = tf.margin_bottom = 0
         tf.vertical_anchor = MSO_ANCHOR.MIDDLE
         p = tf.paragraphs[0]; p.alignment = PP_ALIGN.CENTER
         r = p.add_run(); r.text = str(i + 1); r.font.size = Pt(10); r.font.bold = True
-        r.font.name = BODY_FONT; r.font.color.rgb = rgb(BG)
-        text(s, x + 0.5, by + 0.14, bw - 0.55, 0.28, [[R(t, 10, WHITE, True, spc=80)]])
-        text(s, x + 0.13, by + 0.48, bw - 0.24, bh - 0.5, [[R(d, 8, BODY)]])
+        r.font.name = FONT; r.font.color.rgb = rgb(BLACK)
+        text(s, x + 0.5, top + 0.13, bw - 0.55, 0.28, [[R(t, 10.5, WHITE, True, spc=60)]])
+        text(s, x + 0.12, top + 0.46, bw - 0.22, bh - 0.48, [[R(d, 8.2, BODY)]])
         centers.append(x + bw / 2)
         if i:
-            arrow(s, x - gap + 0.03, by + bh / 2, x - 0.03, by + bh / 2, color=WHITE, width=1.5)
-    # loops under the flow
-    yb = by + bh
+            arrow(s, x - gap + 0.02, top + bh / 2, x - 0.02, top + bh / 2, WHITE, 1.5)
+    yb = top + bh
     ly = yb + 0.2
-    arrow(s, centers[5], yb, centers[5], ly, LIME, 1.25, head=False, dash=True)
-    arrow(s, centers[5], ly, centers[2], ly, LIME, 1.25, head=False, dash=True)
-    arrow(s, centers[2], ly, centers[2], yb + 0.01, LIME, 1.25, dash=True)
-    text(s, centers[3] - 0.85, ly - 0.11, 1.7, 0.22, [[R("learn → retrain ETA", 7.5, LIME, True)]],
-         align="center", fill=BG)
-    dy = yb + 0.42
-    pw = 0
-    px = centers[2] + 0.55
-    # disruption pill
-    dw = pill(s, px, dy - 0.11, "DISRUPTION: RAIN · RIDER LOSS · STOCK-OUT", CORAL, size=7, filled=True)
-    arrow(s, px, dy, centers[1], dy, CORAL, 1.5, head=False)
-    arrow(s, centers[1], dy, centers[1], yb + 0.01, CORAL, 1.5)
-    text(s, px + dw + 0.12, dy - 0.11, 3.5, 0.24, [[R("re-plans every order not yet picked up", 8, CORAL, True)]])
+    arrow(s, centers[5], yb, centers[5], ly, GOLD, 1.25, head=False, dash=True)
+    arrow(s, centers[5], ly, centers[2], ly, GOLD, 1.25, head=False, dash=True)
+    arrow(s, centers[2], ly, centers[2], yb + 0.01, GOLD, 1.25, dash=True)
+    text(s, centers[3] + 0.2, ly + 0.04, 2.4, 0.2, [[R("learn → retrain ETA model", 7.5, GOLD, True)]])
+    dy = ly + 0.0
+    arrow(s, centers[1] + 0.9, dy, centers[1], dy, BASE, 1.5, head=False)
+    arrow(s, centers[1], dy, centers[1], yb + 0.01, BASE, 1.5)
+    text(s, centers[0] - 0.95, dy - 0.02, 2.4, 0.22, [[R("rain · rider loss · stock-out → re-plan", 7.5, BASE, True)]],
+         align="right")
 
-    # ---- architecture
-    ay, ah = 3.62, 6.88 - 3.62
-    ax, aw = 0.5, 7.4
-    box(s, ax, ay, aw, ah, fill=PANEL, fill_alpha=0.6, line="5a6890", line_w=1, radius=0.12, dash=True)
-    section_label(s, ax + 0.2, ay + 0.14, "SYSTEM ARCHITECTURE · DOCKER COMPOSE", VIOLET, w=5)
+    # ---- architecture (left)
+    ay = 3.42
+    ax, aw, ah = 0.3, 6.2, 6.62 - 3.42
+    panel(s, ax, ay, aw, ah, PURPLE, dash=True, alpha=0.5)
+    label(s, ax + 0.16, ay + 0.1, "SYSTEM ARCHITECTURE", PURPLE)
 
     def svc(x, y, w, h, name, port, desc, col):
-        card(s, x, y, w, h, col)
-        text(s, x + 0.12, y + 0.08, w - 0.2, 0.25, [[R(name, 10, WHITE, True), R("  " + port, 8, col, True, font=MONO_FONT)]])
-        text(s, x + 0.12, y + 0.34, w - 0.2, h - 0.36, [[R(desc, 7.5, BODY)]])
+        panel(s, x, y, w, h, col, alpha=0.8)
+        text(s, x + 0.1, y + 0.07, w - 0.15, 0.25, [[R(name, 10, WHITE, True), R("  " + port, 7.5, col, True)]])
+        text(s, x + 0.1, y + 0.33, w - 0.15, h - 0.35, [[R(desc, 7.5, BODY)]])
 
-    r1y, r1h = ay + 0.5, 1.12
-    W1, G1 = 1.95, 0.55
-    xs = [ax + 0.2, ax + 0.2 + W1 + G1, ax + 0.2 + 2 * (W1 + G1)]
-    svc(xs[0], r1y, W1, r1h, "web", "Next.js :3000", "Ops dashboard: live map, store queues, A/B KPIs, scenario buttons, decision explainer. Customer checkout + ETA.", CYAN)
-    svc(xs[1], r1y, W1, r1h, "api", "Node/Express :4000", "Run control, order intake, Socket.IO fan-out to rooms, run history.", VIOLET)
-    svc(xs[2], r1y, W1, r1h, "engine", "FastAPI :8000", "SimPy twin · Baseline ⟷ SwiftGrid policies · LightGBM · OR-Tools · H3.", LIME)
-    arrow(s, xs[0] + W1 + 0.03, r1y + 0.45, xs[1] - 0.03, r1y + 0.45, WHITE, 1.25, tail=True)
-    text(s, xs[0] + W1, r1y + 0.08, G1, 0.35, [[R("REST", 6.5, MUTED, True)], [R("+ WS", 6.5, MUTED, True)]], align="center")
-    arrow(s, xs[1] + W1 + 0.03, r1y + 0.45, xs[2] - 0.03, r1y + 0.45, WHITE, 1.25)
-    text(s, xs[1] + W1, r1y + 0.22, G1, 0.2, [[R("HTTP", 6.5, MUTED, True)]], align="center")
+    W, G = 1.8, 0.27
+    r1y, r1h = ay + 0.42, 1.05
+    xs = [ax + 0.16 + i * (W + G) for i in range(3)]
+    svc(xs[0], r1y, W, r1h, "web", "Next.js :3000", "Mission Control, Evaluation Lab, Customer App.", PURPLE)
+    svc(xs[1], r1y, W, r1h, "api", "Node :4000", "REST proxy, Socket.IO rooms, run history.", PURPLE)
+    svc(xs[2], r1y, W, r1h, "engine", "FastAPI :8000", "SimPy twin · A ⟷ B policies · LightGBM · OR-Tools · H3.", GOLD)
+    arrow(s, xs[0] + W + 0.02, r1y + r1h / 2, xs[1] - 0.02, r1y + r1h / 2, WHITE, 1.25)
+    arrow(s, xs[1] + W + 0.02, r1y + r1h / 2, xs[2] - 0.02, r1y + r1h / 2, WHITE, 1.25)
+    r2y, r2h = r1y + r1h + 0.38, 0.78
+    svc(xs[0], r2y, W, r2h, "postgres", ":5432", "runs · evaluations", GOLD)
+    svc(xs[1], r2y, W, r2h, "redis", ":6379", "pub/sub frames ~5/s", GOLD)
+    svc(xs[2], r2y, W, r2h, "OSM graph", "", "6,848 nodes · 17,458 segments", GOLD)
+    arrow(s, xs[1] + 0.3, r1y + r1h + 0.02, xs[0] + W - 0.3, r2y - 0.02, WHITE, 1.1)
+    arrow(s, xs[2] + 0.3, r1y + r1h + 0.02, xs[1] + W - 0.3, r2y - 0.02, WHITE, 1.1)
+    arrow(s, xs[1] + 0.9, r2y - 0.02, xs[1] + 0.9, r1y + r1h + 0.02, WHITE, 1.1)
+    arrow(s, xs[2] + 0.9, r1y + r1h + 0.02, xs[2] + 0.9, r2y - 0.02, GOLD, 1.1)
+    text(s, ax + 0.16, r2y + r2h + 0.1, aw - 0.3, 0.22, [[R("$ docker compose up", 9, GOLD, True),
+                                                         R("   →  5 services, offline, no API keys", 8, MUTED)]])
 
-    r2y, r2h = r1y + r1h + 0.42, 0.78
-    pg_x, rd_x, osm_x = xs[1] - 0.6, xs[1] + 1.3, xs[2] + 0.55
-    pgw, rdw, osw = 1.7, 1.6, 1.6
-    svc(pg_x, r2y, pgw, r2h, "postgres", ":5432", "Runs, evaluations, KPI history", AMBER)
-    svc(rd_x, r2y, rdw, r2h, "redis", ":6379", "Pub/sub live frames ~5/s", AMBER)
-    svc(osm_x, r2y, osw, r2h, "OSM graph", "", "zone.json · 6,848 nodes · 17,458 segments", LIME)
-    text(s, ax + 0.2, r2y + 0.05, 1.9, 0.75, [dict(runs=[R("ONE COMMAND", 7, AMBER, True, spc=150)], after=3),
-                                             dict(runs=[R("$ docker compose up", 9, WHITE, True, font=MONO_FONT)], after=3),
-                                             [R("5 services · offline", 7.5, MUTED)]])
-    # api -> postgres
-    arrow(s, xs[1] + 0.35, r1y + r1h + 0.03, xs[1] + 0.35, r2y - 0.03, WHITE, 1.1)
-    # engine -> redis (publish), redis -> api (psubscribe)
-    exr = (xs[2] + rd_x + rdw) / 2
-    arrow(s, xs[2] + 0.17, r1y + r1h + 0.03, xs[2] + 0.17, r2y - 0.03, WHITE, 1.1)
-    text(s, xs[2] + 0.22, r1y + r1h + 0.08, 0.7, 0.2, [[R("publish", 6.5, MUTED, True)]])
-    arrow(s, xs[1] + 1.6, r2y - 0.03, xs[1] + 1.6, r1y + r1h + 0.03, WHITE, 1.1)
-    text(s, xs[1] + 0.8, r1y + 0.08 + r1h, 0.7, 0.2, [[R("subscribe", 6.5, MUTED, True)]], align="right")
-    arrow(s, xs[2] + 1.35, r1y + r1h + 0.03, xs[2] + 1.35, r2y - 0.03, LIME, 1.1, tail=True)
-    text(s, xs[2] + 1.4, r1y + r1h + 0.08, 0.6, 0.2, [[R("Dijkstra", 6.5, MUTED, True)]])
-
-    # ---- A/B proof loop
-    px0, pw0 = 8.1, 4.75
-    section_label(s, px0, ay, "A/B PROOF LOOP · WHAT JUDGES SEE", LIME, w=4.7)
-    sy = ay + 0.3
-    card(s, px0, sy, pw0, 0.55, WHITE, glow=False)
-    text(s, px0 + 0.15, sy + 0.06, pw0 - 0.3, 0.48, [dict(runs=[R("Seed + scenario", 9.5, WHITE, True)], after=0),
-                                                     [R("same orders · rain at 19:30 · 3 riders off · stock-out", 8, BODY)]])
-    hw = (pw0 - 0.2) / 2
-    ry = sy + 0.83
-    for j, (t, d, col) in enumerate([("Run A · Baseline", "nearest store + first free rider", CORAL),
-                                     ("Run B · SwiftGrid", "queue-aware joint dispatch", LIME)]):
-        x = px0 + j * (hw + 0.2)
-        card(s, x, ry, hw, 0.55, col)
-        text(s, x + 0.12, ry + 0.06, hw - 0.2, 0.48, [dict(runs=[R(t, 9, WHITE, True)], after=0), [R(d, 7.5, BODY)]])
-        arrow(s, x + hw / 2, sy + 0.55 + 0.03, x + hw / 2, ry - 0.03, col, 1.25)
-    ky = ry + 0.83
-    kh = 6.88 - ky
-    for j, col in enumerate([CORAL, LIME]):
-        x = px0 + j * (hw + 0.2) + hw / 2
-        arrow(s, x, ry + 0.55 + 0.03, x, ky - 0.03, col, 1.25)
-    if SCREENSHOTS.get(5):
-        screenshot_slot(s, 5, px0, ky, pw0, kh, None, "SwiftGrid live KPI panel", border=LIME)
-    else:
-        card(s, px0, ky, pw0, kh, LIME)
-        text(s, px0 + 0.15, ky + 0.1, pw0 - 0.3, kh - 0.15, [
-            dict(runs=[R("KPI PANEL · PASS / FAIL VS THE BRIEF", 7.5, LIME, True, spc=150)], after=3),
-            dict(runs=[R("▸ ", 8.5, LIME, True), R("≥15% lower avg delivery time or ≥20% higher on-time", 9.5, WHITE)], after=1),
-            dict(runs=[R("▸ ", 8.5, LIME, True), R("cost per order ≤ baseline · p95 decision < 2 s", 9.5, WHITE)], after=1),
-            dict(runs=[R("▸ ", 8.5, LIME, True), R("ETA MAE < 2 min · 0 safety violations", 9.5, WHITE)], after=3),
-            [R("Reproducible from scenario + seed; judges can re-run it live.", 7.5, MUTED)]])
-    footer(s, 5)
+    # ---- results (right)
+    px, pw = 6.7, 6.35
+    label(s, px, ay, "MEASURED A/B RESULTS  ·  5 SEEDS PER SCENARIO", GOLD, w=6.3)
+    shw = 3.0
+    shh = shw * 9 / 16
+    p = shot("mission_split.png")
+    if p:
+        image(s, p, px, ay + 0.3, shw, shh, alt="Split view: A baseline vs B SwiftGrid on the same seeded orders")
+        text(s, px, ay + 0.33 + shh, shw, 0.2, [[R("Split view: A = baseline, B = SwiftGrid", 7, MUTED)]])
+    p = shot("evaluate.png")
+    if p:
+        ey = ay + 0.6 + shh
+        eh = 6.3 - ey
+        im = Image.open(p)
+        frac = (im.width * eh / shw) / im.height      # visible height fraction at full width
+        top_c = 0.52                                    # start at the per-seed runs table
+        image(s, p, px, ey, shw, eh, alt="Evaluation Lab: per-seed A vs B runs",
+              crop=(0, top_c, 0, max(0.0, 1 - top_c - frac)))
+    tx = px + shw + 0.15
+    tw = pw - shw - 0.15
+    panel(s, tx, ay + 0.3, tw, 6.3 - ay - 0.3, GOLD)
+    rows = [("Avg delivery time · evening rush", "30.3 → 16.4 min", "−46%", False),
+            ("Avg delivery time · full day (3,180 orders)", "21.3 → 10.6 min", "−50%", False),
+            ("On-time (≤15 min) · rush  |  cost / order", "33% → 50%  |  ₹74 → ₹57", "−23%", False),
+            ("Decision latency p95 · 1,486 active orders", "5.4 ms  (target < 2 s)", "PASS", False),
+            ("ETA error (MAE) · normal / full day", "0.80 / 1.15 min  (target < 2)", "PASS", False),
+            ("ETA error (MAE) · disrupted rush", "2.54 min  → live re-quotes next", "OPEN", True)]
+    rh = (6.3 - ay - 0.42) / len(rows)
+    for i, (k, v, d, bad) in enumerate(rows):
+        y = ay + 0.4 + i * rh
+        text(s, tx + 0.12, y, tw - 0.24, 0.18, [[R(k, 7, MUTED, True)]])
+        text(s, tx + 0.12, y + 0.16, tw - 0.75, 0.22, [[R(v, 9.5, WHITE, True)]])
+        text(s, tx + tw - 0.72, y + 0.16, 0.6, 0.22, [[R(d, 9.5, BASE if bad else GOLD, True)]], align="right")
+        if i < len(rows) - 1:
+            rule(s, tx + 0.12, y + rh - 0.04, tw - 0.24)
+    footer(s, 5, "Baseline = nearest store with full basket + first free rider. Same seeded orders in both worlds. 0 safety violations.")
 
 
 # ======================================================================
 def slide6(prs):
     s = prs.slides.add_slide(prs.slide_layouts[6])
-    background(s, os.path.join(ASSETS, "bg_dim.png"))
-    kicker(s, "TEAM DETAILS", "WHO IS BUILDING SWIFTGRID")
-    headline(s, [("TEAM ", "#ffffff"), ("DETAILS", "#ffc53d")], 30, max_w=8, name="h6")
-    # team name row
-    card(s, 0.5, 1.6, 7.8, 0.62, AMBER)
-    text(s, 0.7, 1.6, 1.6, 0.62, [[R("TEAM NAME", 8, AMBER, True, spc=200)]], anchor="middle")
-    text(s, 2.2, 1.6, 5.9, 0.62, [[R(TEAM_NAME, 15, WHITE, True)]], anchor="middle")
-    people = [("TEAM LEADER", AMBER, "[Team Leader Name]"),
-              ("MEMBER 1", LIME, "[Member 1 Name]"),
-              ("MEMBER 2", CYAN, "[Member 2 Name]"),
-              ("MEMBER 3", VIOLET, "[Member 3 Name]")]
-    cw, ch, gx, gy = 3.82, 2.2, 0.16, 0.16
-    for i, (role, col, nm) in enumerate(people):
-        x = 0.5 + (i % 2) * (cw + gx)
-        y = 2.42 + (i // 2) * (ch + gy)
-        card(s, x, y, cw, ch, col)
-        pill(s, x + 0.18, y + 0.17, role, col, filled=(i == 0))
-        rows = [("NAME", nm, 14), ("PHONE NUMBER", "[Phone Number]", 11), ("EMAIL ID", "[Email ID]", 11)]
-        for j, (k, v, sz) in enumerate(rows):
-            yy = y + 0.55 + j * 0.53
-            text(s, x + 0.18, yy, cw - 0.36, 0.2, [[R(k, 7, MUTED, True, spc=150)]])
-            text(s, x + 0.18, yy + 0.17, cw - 0.36, 0.32, [[R(v, sz, WHITE, True)]])
-    # right visual
-    mx, my, mw = 8.6, 1.6, 4.25
-    cover_image(s, os.path.join(ASSETS, "map_square.png"), mx, my, mw, mw, alt="SwiftGrid zone: 4 dark stores on real OSM roads")
-    box(s, mx, my, mw, mw, fill=None, line=LIME, line_w=1.0, radius=0.08, glow=LIME)
-    hand(s, "4 builders · 1 zone · 0 API keys", mx + 0.2, my + mw + 0.18, "#ffc53d", 18, None, rotate=-3,
-         max_w=4.2)
-    footer(s, 6)
+    bg(s, "bg_team.jpg")
+    # template: "TEAM / DETAILS" ArialMT 117pt (pdf) at x=143 -> 78pt at 1.32in
+    text(s, 1.27, 0.62, 6.5, 2.5, [[R("TEAM", 78, WHITE)], [R("DETAILS", 78, WHITE)]], line=0.9)
+    rows = [("Team Leader Name: ", TEAM_LEADER, 3.55),
+            ("Member 1 Name: ", "[Member 1 Name]", 3.86),
+            ("Member 2 Name: ", "[Member 2 Name]", 4.14),
+            ("Member 3 Name: ", "[Member 3 Name]", 4.43),
+            ("Phone Number: ", "[Phone Number]", 5.83),
+            ("Email D: ", "[Email ID]", 6.14)]
+    for k, v, y in rows:
+        text(s, 1.62, y, 9.0, 0.3, [[R(k, 18.8, WHITE, True), R(v, 16, GOLD, True)]], anchor="bottom")
+    text(s, 1.62, 4.95, 6.0, 0.3, [[R("Team Name: ", 12, MUTED, True), R(TEAM_NAME, 12, GOLD, True),
+                                    R("   ·   SwiftGrid", 12, MUTED, True)]])
+    codered_mark(s)
 
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--shot2")
-    ap.add_argument("--shot5")
     ap.add_argument("--out", default=OUT)
     a = ap.parse_args()
-    if a.shot2:
-        SCREENSHOTS[2] = a.shot2
-    if a.shot5:
-        SCREENSHOTS[5] = a.shot5
     prs = Presentation()
     prs.slide_width = Inches(SW)
     prs.slide_height = Inches(SH)
     for f in (slide1, slide2, slide3, slide4, slide5, slide6):
         f(prs)
     prs.core_properties.title = "CODERED'26 · SwiftGrid · Round 1"
-    prs.core_properties.subject = "Track 06 Startup Track · MyStartupWave · PS 02 HyperSpeed Quick Commerce"
+    prs.core_properties.subject = TRACK
     out = os.path.abspath(a.out)
     prs.save(out)
     print("saved", out)

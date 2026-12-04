@@ -1,0 +1,114 @@
+{
+  "trained_at": "2026-12-04 00:45",
+  "train_seeds": [
+    1000,
+    1001,
+    1002,
+    1003,
+    1004,
+    1005,
+    1006,
+    1007,
+    1008,
+    1009,
+    1010,
+    1011
+  ],
+  "val_seeds": [
+    2000,
+    2001,
+    2002,
+    2003
+  ],
+  "scenarios": [
+    "evening_rush",
+    "normal_evening",
+    "full_day"
+  ],
+  "eta": {
+    "n_train": 46410,
+    "n_val": 15568,
+    "mae_min_ml": 1.233,
+    "mae_min_heuristic": 1.386,
+    "feature_importance": [
+      [
+        "heur_min",
+        1938
+      ],
+      [
+        "travel_min",
+        1671
+      ],
+      [
+        "wait_min",
+        1541
+      ],
+      [
+        "hour",
+        1518
+      ],
+      [
+        "active_orders",
+        1066
+      ],
+      [
+        "zone_last15",
+        1040
+      ],
+      [
+        "rider_min_next",
+        974
+      ],
+      [
+        "rider_min",
+        842
+      ],
+      [
+        "avail_riders",
+        817
+      ],
+      [
+        "busy_riders",
+        673
+      ],
+      [
+        "ready_orders",
+        665
+      ],
+      [
+        "unassigned",
+        589
+      ],
+      [
+        "items",
+        537
+      ],
+      [
+        "store_unassigned",
+        440
+      ],
+      [
+        "pickers",
+        321
+      ],
+      [
+        "queue_orders",
+        223
+      ],
+      [
+        "rain",
+        76
+      ],
+      [
+        "surge",
+        69
+      ]
+    ]
+  },
+  "demand": {
+    "n_train": 11808,
+    "n_val": 3936,
+    "mae_orders_ml": 2.75,
+    "mae_orders_last15": 3.831
+  }
+}
