@@ -1,0 +1,9 @@
+# heavy or personal media: rebuilt by the scripts (see HANDOFF.md section 5)
+public/voice/
+public/music/
+public/art/
+public/rec/*.mp4
+rec/
+sheet/
+out/
+node_modules/

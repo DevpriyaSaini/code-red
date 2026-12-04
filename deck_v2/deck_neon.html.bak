@@ -1,0 +1,574 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>SwiftGrid · CODERED'26 Round 1</title>
+<style>
+@font-face { font-family: "Unbounded"; src: url("../deck_src/fonts/Unbounded[wght].ttf"); font-weight: 200 900; }
+@font-face { font-family: "Inter"; src: url("../deck_src/fonts/Inter[opsz,wght].ttf"); font-weight: 100 900; }
+@font-face { font-family: "JBM"; src: url("../deck_src/fonts/JetBrainsMono[wght].ttf"); font-weight: 100 800; }
+@font-face { font-family: "Hand"; src: url("../deck_src/fonts/CaveatBrush-Regular.ttf"); }
+
+:root {
+  --lime: 200,255,61; --coral: 255,77,109; --amber: 255,197,61; --cyan: 56,225,255; --violet: 155,123,255;
+  --ink: #e9ecf5; --mute: #9aa3bf; --panel: 11,16,32;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { background: #222; font-family: "Inter", Arial, sans-serif; color: var(--ink); }
+.slide { position: relative; width: 1920px; height: 1080px; overflow: hidden; background-size: cover; margin: 0 auto 40px; }
+.bg-title { background-image: url("bg/title_clean.png"); }
+.bg-content { background-image: url("bg/content_clean.png"); }
+.bg-team { background-image: url("bg/team_clean.png"); }
+.abs { position: absolute; }
+
+/* colour helpers: set --c to a triplet */
+.c-lime { --c: var(--lime); } .c-coral { --c: var(--coral); } .c-amber { --c: var(--amber); }
+.c-cyan { --c: var(--cyan); } .c-violet { --c: var(--violet); }
+.tc { color: rgb(var(--c)); }
+.lime { color: rgb(var(--lime)); } .coral { color: rgb(var(--coral)); } .amber { color: rgb(var(--amber)); }
+.cyan { color: rgb(var(--cyan)); } .violet { color: rgb(var(--violet)); } .mute { color: var(--mute); } .white { color: #fff; }
+
+.card {
+  position: absolute; border-radius: 18px;
+  background: linear-gradient(155deg, rgba(var(--c), .17) 0%, rgba(var(--panel), .80) 55%, rgba(var(--panel), .88) 100%);
+  border: 1.6px solid transparent;
+  box-shadow: 0 0 40px -18px rgba(var(--c), .55);
+  backdrop-filter: blur(6px);
+}
+.card.soft { box-shadow: none; background: linear-gradient(155deg, rgba(var(--c), .10) 0%, rgba(var(--panel), .74) 60%); }
+.kicker { position: absolute; font-family: "Unbounded"; font-weight: 600; font-size: 15px; letter-spacing: .24em; text-transform: uppercase; color: rgb(var(--c)); display: flex; align-items: center; gap: 12px; white-space: nowrap; }
+.kicker::before { content: ""; width: 12px; height: 12px; border-radius: 50%; background: rgb(var(--c)); box-shadow: 0 0 12px rgb(var(--c)); }
+.prompt { position: absolute; left: 790px; top: 64px; font-family: "Unbounded"; font-weight: 500; font-size: 26px; letter-spacing: -.01em; color: #cfd5e6; white-space: nowrap; }
+.headline { position: absolute; left: 790px; top: 116px; width: 1100px; font-family: "Unbounded"; font-weight: 700; font-size: 31px; line-height: 1.22; color: #fff; }
+.headline em { font-style: normal; color: rgb(var(--lime)); }
+.chip { display: inline-flex; align-items: center; gap: 7px; font-family: "JBM"; font-weight: 700; font-size: 13px; letter-spacing: .08em; text-transform: uppercase;
+  padding: 4px 11px; border-radius: 999px; color: rgb(var(--c)); border: 1.4px solid rgba(var(--c), .8); background: rgba(var(--c), .12); white-space: nowrap; }
+.chip.fill { background: rgb(var(--c)); color: #0b1020; }
+.chip .dot { width: 8px; height: 8px; border-radius: 50%; background: rgb(var(--c)); box-shadow: 0 0 8px rgb(var(--c)); }
+.ic { width: 26px; height: 26px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+.ibox { width: 46px; height: 46px; border-radius: 13px; display: grid; place-items: center; color: rgb(var(--c)); background: rgba(var(--c), .10); position: relative; flex: none; }
+.ibox .ic { width: 26px; height: 26px; }
+.t { position: absolute; }
+.h3 { font-family: "Unbounded"; font-weight: 700; font-size: 21px; color: #fff; line-height: 1.2; }
+.h4 { font-weight: 700; font-size: 19px; color: #fff; }
+.p { font-size: 16.5px; line-height: 1.42; color: #c9cfe0; }
+.mono { font-family: "JBM"; }
+.hand { font-family: "Hand"; }
+.shot { position: absolute; border-radius: 12px; background: #05070d; box-shadow: 0 18px 40px -12px rgba(0,0,0,.9); }
+.shot img { width: 100%; height: 100%; object-fit: cover; display: block; border-radius: 12px; }
+.tilt-l { transform: rotate(-1.4deg); } .tilt-r { transform: rotate(1.2deg); }
+.footer { position: absolute; left: 42px; top: 1028px; display: flex; align-items: center; gap: 22px; font-family: "Unbounded"; font-weight: 600; font-size: 14px; letter-spacing: .24em; color: #fff; }
+.footer .n { color: rgb(var(--amber)); }
+.key { display: flex; gap: 16px; font-family: "Inter"; font-weight: 600; font-size: 13.5px; letter-spacing: .02em; color: var(--mute); }
+.key span { display: inline-flex; align-items: center; gap: 6px; }
+.key i { width: 11px; height: 11px; border-radius: 3px; background: rgb(var(--c)); box-shadow: 0 0 8px rgb(var(--c)); display: inline-block; }
+.src { position: absolute; font-size: 12.5px; color: #7f88a6; }
+.row { display: flex; align-items: center; }
+.glowtxt { }
+.big { font-family: "Unbounded"; font-weight: 800; }
+.thead { position: absolute; font-family: "Unbounded"; font-weight: 800; color: #fff; letter-spacing: -.02em; line-height: .98; text-shadow: 0 4px 24px rgba(0,0,0,.6); }
+.thead .scribble { color: rgb(var(--lime)); }
+.arrow { position: absolute; height: 2px; background: rgba(255,255,255,.55); }
+</style>
+</head>
+<body>
+
+<!-- neon line icon sprite -->
+<svg width="0" height="0" style="position:absolute">
+ <defs>
+  <symbol id="i-store" viewBox="0 0 24 24"><path d="M3 9l1.6-5h14.8L21 9"/><path d="M3 9c0 1.7 1.3 3 3 3s3-1.3 3-3c0 1.7 1.3 3 3 3s3-1.3 3-3c0 1.7 1.3 3 3 3s3-1.3 3-3"/><path d="M4.5 12v8h15v-8"/><path d="M10 20v-5h4v5"/></symbol>
+  <symbol id="i-rider" viewBox="0 0 24 24"><circle cx="5.5" cy="17" r="2.5"/><circle cx="18.5" cy="17" r="2.5"/><path d="M8 17h7.5l2-6h-4"/><path d="M14 6h3l1.5 5"/><path d="M5.5 17l2.5-5h5"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.2 2"/></symbol>
+  <symbol id="i-rain" viewBox="0 0 24 24"><path d="M7 14.5a4 4 0 0 1 .4-8 5 5 0 0 1 9.6 1.6 3.3 3.3 0 0 1 0 6.4H7z"/><path d="M8.5 18l-1 2.5M12.5 18l-1 2.5M16.5 18l-1 2.5"/></symbol>
+  <symbol id="i-box" viewBox="0 0 24 24"><path d="M3 7.5L12 3l9 4.5-9 4.5-9-4.5z"/><path d="M3 7.5v9L12 21l9-4.5v-9"/><path d="M12 12v9"/></symbol>
+  <symbol id="i-chip" viewBox="0 0 24 24"><rect x="6.5" y="6.5" width="11" height="11" rx="2"/><path d="M9.5 3v3.5M14.5 3v3.5M9.5 17.5V21M14.5 17.5V21M3 9.5h3.5M3 14.5h3.5M17.5 9.5H21M17.5 14.5H21"/><path d="M10 12h4"/></symbol>
+  <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 2.5L4.5 14h6.5l-1 7.5 8.5-11.5h-6.5l1-7.5z"/></symbol>
+  <symbol id="i-route" viewBox="0 0 24 24"><circle cx="6" cy="18.5" r="2"/><circle cx="18" cy="5.5" r="2"/><path d="M6 16.5V10a3.5 3.5 0 0 1 3.5-3.5H16"/><path d="M18 7.5V14a3.5 3.5 0 0 1-3.5 3.5H8"/></symbol>
+  <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 3.5l9.5 17h-19L12 3.5z"/><path d="M12 10v4.5M12 17.5v.3"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19.5 7"/></symbol>
+  <symbol id="i-cross" viewBox="0 0 24 24"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></symbol>
+  <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-12a7 7 0 0 1 14 0c0 5.8-7 12-7 12z"/><circle cx="12" cy="9" r="2.5"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6l8-3z"/><path d="M8.8 12l2.2 2.2 4.2-4.4"/></symbol>
+  <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.8-7 10-7 10 7 10 7-3.8 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol>
+  <symbol id="i-layers" viewBox="0 0 24 24"><path d="M12 3l9 5-9 5-9-5 9-5z"/><path d="M3 12.5l9 5 9-5"/><path d="M3 16.5l9 5 9-5"/></symbol>
+  <symbol id="i-queue" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="4" rx="1.2"/><rect x="3" y="10" width="18" height="4" rx="1.2"/><rect x="3" y="16" width="11" height="4" rx="1.2"/></symbol>
+  <symbol id="i-batch" viewBox="0 0 24 24"><rect x="3" y="9" width="8" height="8" rx="1.5"/><rect x="13" y="9" width="8" height="8" rx="1.5"/><path d="M7 9V6h10v3"/><path d="M12 3.5V6"/></symbol>
+  <symbol id="i-hex" viewBox="0 0 24 24"><path d="M12 2.5l8.3 4.8v9.4L12 21.5l-8.3-4.8V7.3z"/><path d="M8 13.5l2.5-2.5 2 2 3.5-4"/></symbol>
+  <symbol id="i-swap" viewBox="0 0 24 24"><path d="M4 8h13l-3.5-3.5"/><path d="M20 16H7l3.5 3.5"/></symbol>
+  <symbol id="i-trend" viewBox="0 0 24 24"><path d="M3 7l6 6 4-4 8 8"/><path d="M21 11.5V17h-5.5"/></symbol>
+  <symbol id="i-cart" viewBox="0 0 24 24"><path d="M3 4h2.2l2.3 11h11L21 7.5H6.2"/><circle cx="9" cy="19.5" r="1.4"/><circle cx="17" cy="19.5" r="1.4"/></symbol>
+  <symbol id="i-rupee" viewBox="0 0 24 24"><path d="M6.5 4h11M6.5 8.5h11"/><path d="M9 4c5.5 0 5.5 9 0 9H6.5l8 7.5"/></symbol>
+  <symbol id="i-terminal" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M7 9.5l3 2.5-3 2.5M12.5 15H17"/></symbol>
+  <symbol id="i-flask" viewBox="0 0 24 24"><path d="M9 3h6M10 3v6l-5.5 9.5A1.7 1.7 0 0 0 6 21h12a1.7 1.7 0 0 0 1.5-2.5L14 9V3"/><path d="M7.5 15h9"/></symbol>
+  <symbol id="i-wifi" viewBox="0 0 24 24"><path d="M2.5 9a14 14 0 0 1 19 0M5.5 12.5a9.5 9.5 0 0 1 13 0M8.5 16a5 5 0 0 1 7 0"/><path d="M3 3l18 18"/></symbol>
+  <symbol id="i-db" viewBox="0 0 24 24"><ellipse cx="12" cy="5.5" rx="7.5" ry="2.8"/><path d="M4.5 5.5v13c0 1.6 3.4 2.8 7.5 2.8s7.5-1.2 7.5-2.8v-13"/><path d="M4.5 12c0 1.6 3.4 2.8 7.5 2.8s7.5-1.2 7.5-2.8"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z"/></symbol>
+  <symbol id="i-team" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.3"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><circle cx="17" cy="9" r="2.6"/><path d="M16.5 14.2A5.5 5.5 0 0 1 21.5 20"/></symbol>
+  <symbol id="i-code" viewBox="0 0 24 24"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5M13.5 4.5l-3 15"/></symbol>
+  <symbol id="i-phone" viewBox="0 0 24 24"><path d="M5 3.5h3.5l1.8 4.5-2.3 1.4a11 11 0 0 0 5.6 5.6l1.4-2.3 4.5 1.8V18a2.5 2.5 0 0 1-2.7 2.5A16.5 16.5 0 0 1 2.5 6.2 2.5 2.5 0 0 1 5 3.5z"/></symbol>
+  <symbol id="i-mail" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2.2"/><path d="M3.5 6.5L12 13l8.5-6.5"/></symbol>
+  <symbol id="i-lab" viewBox="0 0 24 24"><path d="M4 20h16"/><path d="M6 20V10l3-2v12M11 20V6l3-2v16M16 20v-8l3-2v10"/></symbol>
+ </defs>
+</svg>
+
+<!-- ============================== SLIDE 1 ============================== -->
+<section class="slide bg-title" id="s1">
+  <div class="thead" style="left:149px; top:388px; font-size:96px;">Solution Outline/<br><span class="scribble">Objective</span></div>
+  <!-- 3D twin plate -->
+  <div class="abs" style="left:1300px; top:190px; width:620px; height:560px; perspective:1300px;">
+    <div id="plate" style="position:absolute; left:40px; top:70px; width:560px; height:400px; transform: rotateX(56deg) rotateZ(-24deg); transform-style: preserve-3d;
+         border-radius:22px; border:2px solid rgba(var(--lime),.8); box-shadow: 0 0 60px -6px rgba(var(--lime),.55), 0 0 140px -30px rgba(var(--cyan),.6);
+         background: url('../deck_src/assets/map_bg_clean.png') center/155% no-repeat, #05070d; overflow:visible;">
+      <div class="abs" style="inset:0; border-radius:22px; background: linear-gradient(160deg, rgba(var(--cyan),.12), transparent 50%, rgba(var(--lime),.10));"></div>
+    </div>
+    <!-- pins (screen space) -->
+    <div id="pins"></div>
+  </div>
+
+  <div class="abs" style="left:872px; top:596px; ">
+    <div class="row" style="gap:16px;">
+      <svg width="64" height="64" viewBox="0 0 32 32" fill="none"><defs><linearGradient id="sgg" x1="0" y1="0" x2="32" y2="32"><stop offset="0" stop-color="#c8ff3d"/><stop offset="1" stop-color="#38e1ff"/></linearGradient></defs><rect x="1.5" y="1.5" width="29" height="29" rx="8" stroke="url(#sgg)" stroke-width="1.6" fill="#0b1020"/><path d="M8 11h16M8 16h16M8 21h16M11 8v16M16 8v16M21 8v16" stroke="#fff" stroke-opacity=".1"/><path d="M8.5 21.5 14 15l4 3.5 6-8" stroke="url(#sgg)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="24" cy="10.5" r="2.6" fill="#c8ff3d"/></svg>
+      <div class="big" style="font-size:64px; letter-spacing:-.01em; color:#fff;">Swift<span class="lime" style="text-shadow:0 0 26px rgba(var(--lime),.7)">Grid</span></div>
+    </div>
+    <div style="font-family:Inter; font-weight:600; font-size:25px; color:#fff; margin-top:8px;">Dispatch on <span class="lime">predicted time</span>, not <span class="coral">distance</span>.</div>
+  </div>
+
+  <!-- template labels (official positions) -->
+  <div class="abs" style="left:149px; top:796px; font-family:Unbounded; font-weight:600; font-size:25px; line-height:44px; color:#fff;">
+    <div>Track Name &amp; Idea Number: <span class="amber" style="font-family:Inter; font-weight:800; font-size:24px;">Track 06 · Startup Track &nbsp;|&nbsp; MyStartupWave · PS 02 HyperSpeed Quick Commerce</span></div>
+    <div>Team Name: <span class="amber" style="font-family:Inter; font-weight:800; font-size:28px;">Health_Warriors</span></div>
+    <div>Team Leader Name: <span class="amber" style="font-family:Inter; font-weight:800; font-size:28px;">Devpriya Saini</span></div>
+  </div>
+
+  <!-- hero proof chips -->
+  <div class="abs row" style="left:149px; top:948px; gap:16px;">
+    <div class="card c-lime" style="position:relative; padding:12px 20px; display:flex; align-items:center; gap:14px;">
+      <div class="big lime glowtxt c-lime" style="font-size:34px;" data-pct="evening_rush.avg_delivery_min"></div>
+      <div class="p" style="font-size:15px; line-height:1.25;">avg delivery time<br><span class="mute">evening rush, 5 seeds</span></div></div>
+    <div class="card c-lime" style="position:relative; padding:12px 20px; display:flex; align-items:center; gap:14px;">
+      <div class="big lime glowtxt c-lime" style="font-size:34px;" data-pct="evening_rush.cost_per_order"></div>
+      <div class="p" style="font-size:15px; line-height:1.25;">cost per order<br><span class="mute">same orders, same riders</span></div></div>
+    <div class="card c-cyan" style="position:relative; padding:12px 20px; display:flex; align-items:center; gap:14px;">
+      <div class="big cyan glowtxt c-cyan" style="font-size:34px;"><span data-v="stress.B.decision_p95_ms" data-d="1"></span><span style="font-size:20px"> ms</span></div>
+      <div class="p" style="font-size:15px; line-height:1.25;">p95 per decision<br><span class="mute"><span data-v="stress.peak_active" data-d="0" data-sep="1"></span> active orders</span></div></div>
+    <div class="card c-amber" style="position:relative; padding:12px 20px; display:flex; align-items:center; gap:14px;">
+      <div class="big amber glowtxt c-amber" style="font-size:34px;">0</div>
+      <div class="p" style="font-size:15px; line-height:1.25;">rider safety violations<br><span class="mute">speed cap · breaks · fair load</span></div></div>
+    <div class="card c-violet soft" style="position:relative; padding:12px 18px; display:flex; align-items:center; gap:12px;">
+      <div class="ibox c-violet" style="width:40px;height:40px;"><svg class="ic"><use href="#i-pin"/></svg></div>
+      <div class="p" style="font-size:15px; line-height:1.25;">Koramangala–HSR–BTM<br><span class="mute">real OpenStreetMap roads</span></div></div>
+  </div>
+</section>
+
+<!-- ============================== SLIDE 2 ============================== -->
+<section class="slide bg-content" id="s2">
+  <div class="thead" style="left:42px; top:52px; font-size:66px;">IDEA/APPROACH<br><span class="scribble">DETAILS</span></div>
+  <div class="prompt">Idea / Solution / Prototype &amp; Use Cases</div>
+  <div class="headline">The nearest dark store is often the <span class="coral">slowest</span>.<br><em>SwiftGrid dispatches on predicted time.</em></div>
+
+  <!-- col 1 : problem -->
+  <div class="kicker c-coral" style="left:42px; top:250px;">The problem</div>
+  <div class="shot c-coral tilt-l" style="left:42px; top:288px; width:600px; height:330px;"><img src="../deck_src/assets/map_story.png" style="object-position: 0% 60%;"></div>
+  <div class="abs hand" style="left:372px; top:566px; font-size:34px; z-index:7; color:#ffc53d; transform:rotate(-4deg); text-shadow:0 2px 10px #000;">nearest ≠ fastest!</div>
+  <div class="abs" style="left:60px; top:304px; z-index:5;"><span class="chip c-coral fill" style="font-size:12px;">A · baseline picks S1</span> <span class="chip c-lime fill" style="font-size:12px;">B · SwiftGrid picks S4</span></div>
+
+  <div class="abs" style="left:42px; top:640px; width:600px; display:flex; flex-direction:column; gap:14px;">
+    <div class="row" style="gap:14px;"><div class="ibox c-coral"><svg class="ic"><use href="#i-queue"/></svg></div>
+      <div><div class="h4">Queue blindness</div><div class="p">Pick time grows with queue and basket size, not distance. 14 baskets at S1, S4 idle.</div></div></div>
+    <div class="row" style="gap:14px;"><div class="ibox c-coral"><svg class="ic"><use href="#i-rain"/></svg></div>
+      <div><div class="h4">Rush &amp; disruption</div><div class="p">Rain, riders logging off, stock-outs: static rules keep assigning, SLA breaches cascade.</div></div></div>
+    <div class="row" style="gap:14px;"><div class="ibox c-coral"><svg class="ic"><use href="#i-rider"/></svg></div>
+      <div><div class="h4">Riders in the wrong place</div><div class="p">They idle where they dropped. The next surge starts somewhere else.</div></div></div>
+    <div class="row" style="gap:14px;"><div class="ibox c-coral"><svg class="ic"><use href="#i-eye"/></svg></div>
+      <div><div class="h4">No why, no safe test</div><div class="p">Ops sees red SLAs, not the stage that caused them, and can't trial a new policy.</div></div></div>
+  </div>
+
+  <!-- col 2 : fix -->
+  <div class="kicker c-lime" style="left:676px; top:250px;">The fix · 1 core + 3 levers</div>
+  <div class="card c-lime" style="left:676px; top:288px; width:566px; height:268px; padding:20px 22px;">
+    <div class="row" style="gap:14px;"><div class="ibox c-lime"><svg class="ic"><use href="#i-bolt"/></svg></div>
+      <div><span class="chip c-lime fill">core</span><div class="h3" style="margin-top:6px;">Joint store + rider dispatch</div></div></div>
+    <div class="p" style="margin-top:12px;">Every (store that can fill the basket × eligible rider) pair gets an <b class="violet">ML-predicted</b> time:</div>
+    <div class="mono" style="margin-top:8px; font-size:15px; white-space:nowrap; font-weight:700; color:rgb(var(--lime)); background:rgba(0,0,0,.35); padding:8px 12px; border-radius:10px; border:1px solid rgba(var(--lime),.35);">ETA = max(<span class="amber">pack-ready</span>, <span class="cyan">rider-arrival</span>) + handoff + road</div>
+    <div class="p" style="margin-top:10px;"><b class="white">OR-Tools</b> commits the lowest-lateness set across <b class="white">all open orders</b> every 10 s. Stock reserved atomically.</div>
+  </div>
+  <div class="card c-cyan" style="left:676px; top:572px; width:566px; height:104px; padding:16px 20px;">
+    <div class="row" style="gap:14px;"><div class="ibox c-cyan"><svg class="ic"><use href="#i-batch"/></svg></div>
+      <div><div class="row" style="gap:10px;"><span class="chip c-cyan">lever 2</span><span class="h4">Smart batching</span></div>
+      <div class="p" style="margin-top:4px;">Same store, same direction → one trip, only if no order breaks its SLA.</div></div></div>
+  </div>
+  <div class="card c-violet" style="left:676px; top:692px; width:566px; height:104px; padding:16px 20px;">
+    <div class="row" style="gap:14px;"><div class="ibox c-violet"><svg class="ic"><use href="#i-hex"/></svg></div>
+      <div><div class="row" style="gap:10px;"><span class="chip c-violet">lever 3</span><span class="h4">Predictive repositioning</span></div>
+      <div class="p" style="margin-top:4px;">LightGBM forecasts 15-min demand per H3 hex; idle riders move before the surge.</div></div></div>
+  </div>
+  <div class="card c-amber" style="left:676px; top:812px; width:566px; height:104px; padding:16px 20px;">
+    <div class="row" style="gap:14px;"><div class="ibox c-amber"><svg class="ic"><use href="#i-box"/></svg></div>
+      <div><div class="row" style="gap:10px;"><span class="chip c-amber">lever 4</span><span class="h4">Stock-out &amp; disruption recovery</span></div>
+      <div class="p" style="margin-top:4px;">Rain, rider loss or stock-out re-plans unpicked orders; substitute or split, never cancel.</div></div></div>
+  </div>
+  <div class="abs row" style="left:676px; top:934px; gap:10px;">
+    <span class="chip c-amber"><svg class="ic" style="width:16px;height:16px"><use href="#i-shield"/></svg>speed cap · breaks · fair load</span>
+    <span class="chip c-violet"><svg class="ic" style="width:16px;height:16px"><use href="#i-eye"/></svg>every decision explained</span>
+  </div>
+
+  <!-- col 3 : prototype + use cases -->
+  <div class="kicker c-cyan" style="left:1276px; top:250px;">Prototype · live portal</div>
+  <span class="chip c-lime fill abs" style="left:1745px; top:246px;"><span class="dot" style="background:#0b1020;box-shadow:none"></span>working</span>
+  <div class="shot c-cyan tilt-r" style="left:1276px; top:288px; width:602px; height:340px;"><img src="../deck_src/shots/mission_split.png" style="object-position: 30% 40%;"></div>
+  <div class="abs row" style="left:1290px; top:596px; gap:8px;">
+    <span class="chip c-coral fill" style="font-size:11px;">A · baseline</span><span class="chip c-lime fill" style="font-size:11px;">B · SwiftGrid</span>
+    <span class="chip c-cyan fill" style="font-size:11px;">same seed, side by side</span>
+  </div>
+
+  <div class="kicker c-amber" style="left:1276px; top:650px;">Use cases · press a button, watch A vs B</div>
+  <div class="abs" style="left:1276px; top:684px; width:602px; display:flex; flex-direction:column; gap:9px;">
+    <div class="card c-amber soft" style="position:relative; padding:9px 14px;"><div class="row" style="gap:12px;"><svg class="ic amber"><use href="#i-clock"/></svg>
+      <div style="flex:1"><span class="h4" style="font-size:17px;">Evening rush 19–21h</span> <span class="p" style="font-size:15px;">→ spreads load by pack queue + batches</span></div>
+      <span class="mono" style="font-size:15px; font-weight:700;"><span class="coral" data-v="aggregate.evening_rush.A.avg_delivery_min" data-d="1"></span><span class="mute"> → </span><span class="lime" data-v="aggregate.evening_rush.B.avg_delivery_min" data-d="1"></span><span class="mute"> min</span></span></div></div>
+    <div class="card c-cyan soft" style="position:relative; padding:9px 14px;"><div class="row" style="gap:12px;"><svg class="ic cyan"><use href="#i-rain"/></svg>
+      <div style="flex:1"><span class="h4" style="font-size:17px;">Rain at 19:30</span> <span class="p" style="font-size:15px;">→ re-times every ETA, repositions riders</span></div></div></div>
+    <div class="card c-violet soft" style="position:relative; padding:9px 14px;"><div class="row" style="gap:12px;"><svg class="ic violet"><use href="#i-rider"/></svg>
+      <div style="flex:1"><span class="h4" style="font-size:17px;">6 riders log off</span> <span class="p" style="font-size:15px;">→ global re-assignment across stores</span></div></div></div>
+    <div class="card c-lime soft" style="position:relative; padding:9px 14px;"><div class="row" style="gap:12px;"><svg class="ic lime"><use href="#i-box"/></svg>
+      <div style="flex:1"><span class="h4" style="font-size:17px;">Stock-out at S1</span> <span class="p" style="font-size:15px;">→ substitute or split from S2, no cancel</span></div></div></div>
+  </div>
+
+  <div class="footer">SWIFTGRID <span class="n">2 / 6</span><div class="key" id="key2"></div></div>
+</section>
+
+<!-- ============================== SLIDE 3 ============================== -->
+<section class="slide bg-content" id="s3">
+  <div class="thead" style="left:42px; top:52px; font-size:66px;">IDEA/APPROACH<br><span class="scribble">DETAILS</span></div>
+  <div class="prompt">Technology Stack &amp; Dependencies / Show-stoppers</div>
+  <div class="headline">Real roads. Real ML. <em>One <span class="mono" style="font-size:28px">docker compose up</span>, fully offline.</em></div>
+
+  <div class="kicker c-lime" style="left:42px; top:250px;">Final stack · 5 containers · 4 layers</div>
+  <div id="stack" class="abs" style="left:42px; top:288px; width:1140px; height:640px;"></div>
+
+  <div class="kicker c-coral" style="left:1214px; top:250px;">Show-stoppers → how we beat them</div>
+  <div id="risks" class="abs" style="left:1214px; top:288px; width:664px; display:flex; flex-direction:column; gap:9px;"></div>
+
+  <div class="footer">SWIFTGRID <span class="n">3 / 6</span><div class="key" id="key3"></div></div>
+</section>
+
+<!-- ============================== SLIDE 4 ============================== -->
+<section class="slide bg-content" id="s4">
+  <div class="thead" style="left:42px; top:52px; font-size:66px;">IDEA/APPROACH<br><span class="scribble">DETAILS</span></div>
+  <div class="prompt">Novelty / Market Analysis / Revenue Model</div>
+  <div class="headline">Every minute is margin. <em>We sell measured savings.</em></div>
+
+  <div class="abs row" style="left:42px; top:250px; gap:18px;" id="stats4"></div>
+
+  <!-- novelty -->
+  <div class="kicker c-lime" style="left:42px; top:410px;">Novelty · typical dispatch vs SwiftGrid</div>
+  <div class="card c-lime soft" style="left:42px; top:446px; width:600px; height:470px; padding:16px 18px;" id="novelty"></div>
+
+  <!-- market -->
+  <div class="kicker c-violet" style="left:670px; top:410px;">Market · India quick commerce</div>
+  <div class="card c-violet soft" style="left:670px; top:446px; width:580px; height:470px; padding:16px 20px;" id="market"></div>
+
+  <!-- revenue -->
+  <div class="kicker c-amber" style="left:1278px; top:410px;">Revenue model</div>
+  <div class="card c-amber soft" style="left:1278px; top:446px; width:600px; height:452px; padding:16px 20px;" id="revenue"></div>
+
+  <div class="src" style="left:42px; top:1000px; width:1400px;">Sources: Business Today, Feb 2026; CLSA &amp; Datum via digitalinasia.com, Aug 2026; Equirus via Apparel Resources, 2026; Redseer. Savings measured in our twin (evening rush, 5 seeds). Revenue figures are hypotheses.</div>
+  <div class="footer" style="top:1040px;">SWIFTGRID <span class="n">4 / 6</span><div class="key" id="key4"></div></div>
+</section>
+
+<!-- ============================== SLIDE 5 ============================== -->
+<section class="slide bg-content" id="s5">
+  <div class="thead" style="left:42px; top:52px; font-size:66px;">IDEA/APPROACH<br><span class="scribble">DETAILS</span></div>
+  <div class="prompt">Process Flow / Block Diagram &amp; Measured Results</div>
+  <div class="headline">Tap to doorstep in six steps, <em>proven A vs B.</em></div>
+
+  <div class="kicker c-cyan" style="left:42px; top:250px;">How an order flows</div>
+  <div id="flow" class="abs" style="left:42px; top:286px; width:1836px; height:170px;"></div>
+
+  <div class="kicker c-violet" style="left:42px; top:478px;">System architecture</div>
+  <div id="arch" class="abs" style="left:42px; top:512px; width:900px; height:470px;"></div>
+
+  <div class="kicker c-lime" style="left:972px; top:478px;">What each lever buys · evening rush, 3 seeds</div>
+  <div id="ablation" class="card c-lime soft" style="left:972px; top:512px; width:906px; height:258px; padding:14px 18px;"></div>
+  <div id="kpis" class="abs" style="left:972px; top:782px; width:560px; display:grid; grid-template-columns: 1fr 1fr; gap:8px;"></div>
+
+  <div class="footer">SWIFTGRID <span class="n">5 / 6</span><div class="key" id="key5"></div></div>
+</section>
+
+<!-- ============================== SLIDE 6 ============================== -->
+<section class="slide bg-team" id="s6">
+  <div class="thead" style="left:186px; top:110px; font-size:124px;">TEAM<br><span class="scribble">DETAILS</span></div>
+  <div id="team" class="abs" style="left:186px; top:436px; width:1180px;"></div>
+  <div class="abs" style="left:1420px; top:430px; width:420px;">
+    <div class="card c-lime" style="position:relative; padding:22px 24px;">
+      <div class="row" style="gap:14px;">
+        <svg width="54" height="54" viewBox="0 0 32 32" fill="none"><rect x="1.5" y="1.5" width="29" height="29" rx="8" stroke="url(#sgg)" stroke-width="1.6" fill="#0b1020"/><path d="M8.5 21.5 14 15l4 3.5 6-8" stroke="url(#sgg)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="24" cy="10.5" r="2.6" fill="#c8ff3d"/></svg>
+        <div class="big" style="font-size:38px; color:#fff;">Swift<span class="lime">Grid</span></div></div>
+      <div class="p" style="margin-top:12px;">Track 06 · Startup Track<br>MyStartupWave · PS 02<br><b class="white">HyperSpeed Quick Commerce</b></div>
+      <div class="row" style="gap:8px; margin-top:14px; flex-wrap:wrap;">
+        <span class="chip c-lime fill">portal working</span><span class="chip c-cyan">A/B on 5 seeds</span><span class="chip c-violet">28 tests green</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script src="data.js"></script>
+<script src="vendor/rough.js"></script>
+<script>
+const R = window.RES || {}, M = window.MET || {};
+const get = (p) => p.split('.').reduce((o, k) => (o == null ? undefined : o[k]), R);
+const fmt = (v, d = 1, sep = false) => v == null ? '—' : (sep ? Math.round(v).toLocaleString('en-IN') : Number(v).toFixed(d));
+const pct = (a, b) => { const x = (b - a) / a * 100; return (x < 0 ? '−' : '+') + Math.abs(Math.round(x)) + '%'; };
+document.querySelectorAll('[data-v]').forEach(e => e.textContent = fmt(get(e.dataset.v), +(e.dataset.d ?? 1), e.dataset.sep));
+document.querySelectorAll('[data-pct]').forEach(e => { const [sc, k] = e.dataset.pct.split('.'); e.textContent = pct(get(`aggregate.${sc}.A.${k}`), get(`aggregate.${sc}.B.${k}`)); });
+const ag = (sc, w, k) => get(`aggregate.${sc}.${w}.${k}`);
+const icon = (n, cls = '', st = '') => `<svg class="ic ${cls}" style="${st}"><use href="#i-${n}"/></svg>`;
+const logo = (n, sz = 26) => `<img src="logos/${n}.svg" style="width:${sz}px;height:${sz}px;">`;
+
+/* colour key on every content slide */
+const KEY = [['coral', 'A · Baseline'], ['lime', 'B · SwiftGrid'], ['amber', 'Store / stock'], ['cyan', 'Rider / live'], ['violet', 'ML / forecast']];
+['key2', 'key3', 'key4', 'key5'].forEach(id => { const el = document.getElementById(id); if (el) el.innerHTML = KEY.map(([c, t]) => `<span class="c-${c}"><i></i>${t}</span>`).join(''); });
+
+/* slide 1: pins on the tilted plate (screen positions picked to sit on the stores) */
+document.getElementById('pins').innerHTML = [
+  ['S1', 'Koramangala', 'coral', 191, 216, 'queue 14', 0], ['S4', 'Ejipura', 'lime', 332, 171, 'queue 1', 0],
+  ['S3', 'BTM', 'amber', 213, 324, '', 0], ['S2', 'HSR', 'amber', 548, 278, '', 1],
+].map(([id, nm, c, x, y, q, r]) => `
+  <div class="abs c-${c}" style="left:${x}px; top:${y - 92}px; width:2px; height:92px; background:linear-gradient(to top, rgba(var(--c),1), rgba(var(--c),0)); box-shadow:0 0 10px rgb(var(--c));"></div>
+  <div class="abs c-${c}" style="left:${x - 9}px; top:${y - 6}px; width:20px; height:12px; border-radius:50%; background:rgb(var(--c)); box-shadow:0 0 22px 6px rgba(var(--c),.8);"></div>
+  <div class="abs c-${c}" style="left:${x - 4}px; top:${y - 128}px; ${r ? 'transform:translateX(calc(-100% + 10px));' : ''}"><span class="chip fill" style="font-size:12px; box-shadow:0 0 16px rgba(var(--c),.7);">${id} · ${nm}${q ? ' · ' + q : ''}</span></div>`).join('') +
+  `<div class="abs hand" style="left:250px; top:470px; font-size:30px; color:#c8ff3d; transform:rotate(-5deg); text-shadow:0 2px 10px #000;">live digital twin, real roads</div>`;
+
+/* slide 3: stack */
+const layers = [
+  ['cyan', 'Frontend', 'web · :3000', ['nextdotjs', 'typescript', 'tailwindcss', 'maplibre', 'react', 'socketdotio'], 'Next.js 14 · MapLibre GL 3D · Recharts',
+    'Mission Control (live twin, A/B KPIs, disruptions, decision explainer), Evaluation Lab, Customer App with an instant ETA quote.', 'order.png'],
+  ['violet', 'Gateway', 'api · :4000', ['nodedotjs', 'express', 'typescript', 'socketdotio', 'redis', 'postgresql'], 'Node 20 · Express · Socket.IO · zod',
+    'Validated proxy to the engine; fans ~5 live frames/s from Redis to Socket.IO rooms; keeps serving if Redis or Postgres drop.', ''],
+  ['lime', 'Twin + ML + Optimiser', 'engine · :8000', ['python', 'fastapi', 'scikitlearn', 'google', 'uber', 'openstreetmap'], 'SimPy · LightGBM · OR-Tools · H3',
+    'SimPy twin runs A and B in lockstep on identical seeded demand. LightGBM ETA (18 features) + 15-min demand forecast; OR-Tools assignment; Dijkstra on real OSM roads.', ''],
+  ['amber', 'Data', 'postgres · redis · zone', ['postgresql', 'redis', 'openstreetmap', 'docker'], 'PostgreSQL 16 · Redis 7 · zone.json',
+    'Runs and evaluations in Postgres, live frames on Redis pub/sub, 6,848 OSM nodes / 17,458 road segments baked into the zone.', ''],
+];
+document.getElementById('stack').innerHTML = layers.map(([c, name, svc, logos, tech, desc], i) => `
+  <div class="card c-${c}" style="left:${i * 14}px; top:${i * 154}px; width:${1140 - i * 14}px; height:140px; padding:16px 20px;">
+    <div class="abs" style="left:20px; top:16px; width:230px;">
+      <div class="h3" style="font-size:22px;">${name}</div>
+      <div class="mono tc" style="font-size:15px; font-weight:700; margin-top:4px;">${svc}</div>
+      <div class="p" style="font-size:13.5px; margin-top:8px; color:#aeb6cc;">${tech}</div>
+    </div>
+    <div class="abs row" style="left:262px; top:16px; gap:10px;">${logos.map(l => `<div style="width:50px;height:50px;border-radius:12px;background:rgba(5,7,13,.75);border:1px solid rgba(var(--c),.45);display:grid;place-items:center;">${logo(l, 28)}</div>`).join('')}</div>
+    <div class="abs p" style="left:262px; top:78px; width:${850 - i * 14}px; font-size:15.5px;">${desc}</div>
+  </div>`).join('') + [['REST + Socket.IO', 'cyan'], ['HTTP proxy · typed', 'violet'], ['PUBLISH frames ~5/s', 'lime']].map(([t, c], i) =>
+  `<div class="abs c-${c}" style="left:${1000 - i * 0}px; top:${i * 154 + 128}px;"><span class="chip fill" style="font-size:11px;">↕ ${t}</span></div>`).join('');
+
+const risks = [
+  ['lime', 'SOLVED', 'route', 'OSRM too heavy for a laptop', 'Routing in-engine: Dijkstra on the OSM graph, cached trees.'],
+  ['lime', 'SOLVED', 'flask', '"ML trained on its own sim"', `Noisy sim, train seeds ≠ test seeds. ML ETA beats the rule: ${(M.eta || {}).mae_min_ml ?? '—'} vs ${(M.eta || {}).mae_min_heuristic ?? '—'} min MAE.`],
+  ['lime', 'SOLVED', 'bolt', '< 2 s at 500+ active orders', `Vectorised scoring: p95 ${fmt(get('stress.B.decision_p95_ms'))} ms at ${fmt(get('stress.peak_active'), 0, 1)} active.`],
+  ['coral', 'OPEN', 'rain', 'ETA error in a disrupted rush', `${fmt(ag('evening_rush', 'B', 'eta_mae_min'), 2)} min vs the 2-min target. Next: live re-quotes on rain.`],
+  ['lime', 'SOLVED', 'wifi', 'No internet at the venue', 'Roads from our own vector zone.json, no tile server, no API keys.'],
+  ['amber', 'BY DESIGN', 'db', 'No company data', 'Synthetic, seeded, documented assumptions (allowed by the brief).'],
+];
+document.getElementById('risks').innerHTML = risks.map(([c, st, ic, t, d]) => `
+  <div class="card c-${c} soft" style="position:relative; padding:11px 14px;">
+    <div class="row" style="gap:12px;"><div class="ibox c-${c}" style="width:40px;height:40px;">${icon(ic, '', 'width:22px;height:22px')}</div>
+      <div style="flex:1"><div class="row" style="justify-content:space-between;"><span class="h4" style="font-size:17px;">${t}</span><span class="chip c-${c} ${c === 'lime' ? '' : 'fill'}" style="font-size:11px;">${st}</span></div>
+      <div class="p" style="font-size:14.5px; margin-top:2px;">${d}</div></div></div></div>`).join('') + `
+  <div class="card c-cyan" style="position:relative; padding:12px 16px; margin-top:4px; background:rgba(5,7,13,.9);">
+    <div class="mono" style="font-size:15px; line-height:1.55;"><span class="lime">$</span> docker compose up
+      <br>${['web', 'api', 'engine', 'postgres', 'redis'].map(s => `<span class="lime">●</span> ${s}`).join('&nbsp;&nbsp; ')} <span class="mute">· healthy</span>
+      <br><span class="mute">8 GB laptop · no paid APIs · </span><span class="lime">6 engine + 22 API tests green</span></div></div>`;
+
+/* slide 4 */
+const stats = [
+  ['amber', '5,026', 'dark stores (Blinkit + Instamart + Zepto), May 2026', 'store'],
+  ['amber', '~735', 'in Bengaluru alone, the largest city market', 'pin'],
+  ['cyan', '7M+', 'quick-commerce orders a day, top 3', 'cart'],
+  ['lime', pct(ag('evening_rush', 'A', 'cost_per_order'), ag('evening_rush', 'B', 'cost_per_order')), `cost per order in our rush twin (₹${fmt(ag('evening_rush', 'A', 'cost_per_order'), 0)} → ₹${fmt(ag('evening_rush', 'B', 'cost_per_order'), 0)})`, 'rupee'],
+];
+document.getElementById('stats4').innerHTML = stats.map(([c, v, t, ic]) => `
+  <div class="card c-${c}" style="position:relative; width:445px; height:128px; padding:18px 20px; display:flex; align-items:center; gap:16px;">
+    <div class="ibox c-${c}">${icon(ic)}</div>
+    <div class="big tc glowtxt" style="font-size:44px; white-space:nowrap;">${v}</div>
+    <div class="p" style="font-size:15px; line-height:1.3;">${t}</div></div>`).join('');
+
+const nov = [
+  ['Store picked by', 'distance', 'predicted pack queue + travel'],
+  ['Store & rider', 'one after the other', 'chosen together, all orders at once'],
+  ['Rain / rider loss / stock-out', 'keeps old plan', 're-plans every unpicked order'],
+  ['Stock-out', 'cancel item', 'substitute or split'],
+  ['Why this store?', 'black box', 'reason + bottleneck per decision'],
+  ['Try a new policy', 'in production', 'on a seeded twin first'],
+  ['Rider safety', 'afterthought', 'hard rules in the objective'],
+];
+document.getElementById('novelty').innerHTML = `
+  <div class="row mono" style="font-size:12.5px; font-weight:700; letter-spacing:.1em; color:var(--mute); padding:0 0 8px;">
+    <div style="width:180px"></div><div style="width:170px" class="coral">TYPICAL</div><div class="lime">SWIFTGRID</div></div>` +
+  nov.map(([k, a, b]) => `<div class="row" style="padding:9px 0; border-top:1px solid rgba(255,255,255,.08);">
+    <div style="width:180px; font-weight:700; font-size:15.5px; color:#fff;">${k}</div>
+    <div class="row" style="width:170px; gap:6px; font-size:14.5px; color:#d7a0ad;">${icon('cross', 'coral', 'width:18px;height:18px')}${a}</div>
+    <div class="row" style="flex:1; gap:6px; font-size:14.5px; color:#fff;">${icon('check', 'lime', 'width:18px;height:18px')}${b}</div></div>`).join('');
+
+/* market: dark-store growth bars + share bar + buyers */
+document.getElementById('market').innerHTML = `
+  <div class="row" style="gap:22px; align-items:flex-end; height:150px;">
+    <div style="display:flex; align-items:flex-end; gap:16px; height:150px;">
+      <div style="text-align:center;"><div class="mono mute" style="font-size:14px; font-weight:700;">3,405</div>
+        <div style="width:70px; height:${Math.round(110 * 3405 / 5026)}px; border-radius:8px 8px 0 0; background:linear-gradient(to top, rgba(var(--violet),.25), rgba(var(--violet),.7));"></div>
+        <div class="mono mute" style="font-size:12px; margin-top:4px;">May 25</div></div>
+      <div style="text-align:center;"><div class="mono violet" style="font-size:14px; font-weight:800;">5,026</div>
+        <div style="width:70px; height:${110}px; border-radius:8px 8px 0 0; background:linear-gradient(to top, rgba(var(--violet),.4), rgb(var(--violet))); box-shadow:0 0 22px rgba(var(--violet),.6);"></div>
+        <div class="mono mute" style="font-size:12px; margin-top:4px;">May 26</div></div>
+    </div>
+    <div style="flex:1;">
+      <div><span class="big violet" style="font-size:34px; display:inline-block;">+48%</span></div>
+      <div class="p" style="font-size:14.5px; margin-top:10px;">dark stores in one year. <b class="white">~$13 B</b> FY26 GMV; <b class="white">₹1.08 L cr</b> in 2026 (+40%).</div>
+    </div>
+  </div>
+  <div class="mono mute" style="font-size:12px; font-weight:700; letter-spacing:.1em; margin-top:14px;">SHARE 2025</div>
+  <div class="row" style="height:30px; border-radius:8px; overflow:hidden; margin-top:6px; font-size:12.5px; font-weight:800; color:#0b1020;">
+    <div style="width:48%; background:#ffc53d; padding-left:8px;">Blinkit 48%</div><div style="width:24%; background:#ff8a3d; padding-left:8px;">Instamart 24%</div>
+    <div style="width:22%; background:#9b7bff; padding-left:8px;">Zepto 22%</div><div style="width:6%; background:#4a5370;"></div></div>
+  <div class="p" style="font-size:13.5px; margin-top:6px;">New: Flipkart Minutes, Amazon Now, BB Now, JioMart. Instamart and Zepto still loss-making in 2025.</div>
+  <div class="mono" style="font-size:12.5px; font-weight:700; letter-spacing:.12em; color:rgb(var(--violet)); margin-top:14px;">WHO BUYS FIRST</div>
+  ${[['1', 'Challengers', 'regional grocery, pharmacy, D2C: no dispatch-science team'], ['2', '3PL / dark-store operators', 'need utilisation + SLA proof per brand'], ['3', 'The big three', 'twin as a planning tool (stores, festival staffing)']]
+    .map(([n, a, b]) => `<div class="row" style="gap:10px; margin-top:8px;"><span class="chip c-violet fill" style="padding:2px 9px;">${n}</span><div style="font-size:14.5px;"><b class="white">${a}</b> <span class="mute">· ${b}</span></div></div>`).join('')}`;
+
+document.getElementById('revenue').innerHTML = `
+  ${[['rupee', 'Dispatch SaaS', '₹8–15k per dark store / month, or ₹0.50–1 per order, anchored to measured savings.'],
+     ['lab', 'Planning studio', 'per-project fee for what-ifs: next store, festival rider headcount, rain playbook.']]
+    .map(([ic, a, b]) => `<div class="row" style="gap:12px; margin-bottom:12px;"><div class="ibox c-amber" style="width:42px;height:42px;">${icon(ic, '', 'width:22px;height:22px')}</div>
+      <div><div class="h4" style="font-size:17px;">${a}</div><div class="p" style="font-size:14.5px;">${b}</div></div></div>`).join('')}
+  <div class="mono" style="font-size:12.5px; font-weight:700; letter-spacing:.12em; color:rgb(var(--amber)); margin-top:4px;">PILOT PATH</div>
+  <div class="row" style="gap:0; margin-top:8px;">
+    ${['Shadow mode, 4 wks', 'Compare late % + ₹/order', 'Convert to paid'].map((t, i) => `<div style="flex:1; position:relative; padding:10px 8px 10px ${i ? 22 : 12}px; background:rgba(var(--amber),${.14 + i * .14}); clip-path:polygon(0 0, calc(100% - 14px) 0, 100% 50%, calc(100% - 14px) 100%, 0 100%${i ? ', 14px 50%' : ''}); font-size:13.5px; font-weight:700; color:#fff;">${t}</div>`).join('')}
+  </div>
+  <div style="margin-top:16px; padding-top:12px; border-top:1px solid rgba(var(--amber),.3);">
+    <div style="margin-bottom:10px;"><span class="big amber c-amber" style="font-size:46px; display:inline-block;">≈ ₹60 L ARR</span></div>
+    <div class="p" style="font-size:14px;">1% of ~5,000 dark stores × ₹10k / month. <span class="amber">A hypothesis to validate in pilots.</span></div>
+  </div>`;
+
+/* slide 5: flow */
+const steps = [
+  ['cyan', 'user', 'Order', 'basket + pin; ETA quoted at checkout'],
+  ['amber', 'store', 'Filter', 'stores with full stock; eligible riders'],
+  ['violet', 'chip', 'Predict', 'LightGBM pack-ready, rider, road time'],
+  ['lime', 'bolt', 'Optimise', 'OR-Tools assigns + batches all orders'],
+  ['cyan', 'rider', 'Execute', 'reserve → pick → pack → ride'],
+  ['violet', 'trend', 'Learn', 'log actuals, KPIs; retrain ETA'],
+];
+const W5 = 284, G5 = 26;
+document.getElementById('flow').innerHTML = steps.map(([c, ic, t, d], i) => `
+  <div class="card c-${c}" style="left:${i * (W5 + G5)}px; top:0; width:${W5}px; height:112px; padding:14px 16px;">
+    <div class="row" style="gap:12px;"><div class="ibox c-${c}" style="width:42px;height:42px;">${icon(ic, '', 'width:23px;height:23px')}</div>
+      <div><div class="mono tc" style="font-size:12px; font-weight:800;">STEP ${i + 1}</div><div class="h3" style="font-size:20px;">${t}</div></div></div>
+    <div class="p" style="font-size:14.5px; margin-top:8px;">${d}</div></div>
+  ${i < 5 ? `<div class="abs" style="left:${i * (W5 + G5) + W5 + 3}px; top:46px; color:#fff; font-size:22px;">›</div>` : ''}`).join('') + `
+  <svg class="abs" style="left:0; top:112px;" width="1836" height="58">
+    <path d="M ${5 * (W5 + G5) + W5 / 2} 4 V 22 H ${2 * (W5 + G5) + W5 / 2} V 6" stroke="#9b7bff" stroke-width="2.4" stroke-dasharray="7 6" fill="none"/>
+    <path d="M ${2 * (W5 + G5) + W5 / 2 - 7} 13 L ${2 * (W5 + G5) + W5 / 2} 3 L ${2 * (W5 + G5) + W5 / 2 + 7} 13" stroke="#9b7bff" stroke-width="2.4" fill="none"/>
+    <path d="M ${4 * (W5 + G5) + 40} 4 V 46 H ${1 * (W5 + G5) + W5 / 2} V 6" stroke="#ff4d6d" stroke-width="2.4" fill="none"/>
+    <path d="M ${1 * (W5 + G5) + W5 / 2 - 7} 13 L ${1 * (W5 + G5) + W5 / 2} 3 L ${1 * (W5 + G5) + W5 / 2 + 7} 13" stroke="#ff4d6d" stroke-width="2.4" fill="none"/>
+  </svg>
+  <div class="abs" style="left:1320px; top:142px;"><span class="chip c-violet" style="font-size:11px; background:rgba(11,16,32,.9);">learn → retrain ETA model</span></div>
+  <div class="abs" style="left:${1 * (W5 + G5) + W5 / 2 + 16}px; top:140px;"><span class="chip c-coral fill" style="font-size:11px;">${icon('alert', '', 'width:14px;height:14px')} rain · rider loss · stock-out → re-plan every unpicked order</span></div>`;
+
+/* slide 5: architecture */
+const box = (x, y, w, h, c, title, port, lg, desc) => `
+  <div class="card c-${c}" style="left:${x}px; top:${y}px; width:${w}px; height:${h}px; padding:12px 14px;">
+    <div class="row" style="gap:8px;">${lg.map(l => logo(l, 22)).join('')}<span class="h4" style="font-size:18px; margin-left:4px;">${title}</span><span class="mono tc" style="font-size:13px; font-weight:700;">${port}</span></div>
+    <div class="p" style="font-size:13.5px; margin-top:6px; line-height:1.35;">${desc}</div></div>`;
+document.getElementById('arch').innerHTML = `
+  <div class="abs" style="inset:0; border:2px dashed rgba(var(--violet),.5); border-radius:20px; background:rgba(5,7,13,.45);"></div>
+  ${box(18, 20, 250, 150, 'cyan', 'web', ':3000', ['nextdotjs', 'maplibre'], 'Mission Control · Evaluation Lab · Customer App')}
+  ${box(325, 20, 250, 150, 'violet', 'api', ':4000', ['nodedotjs', 'socketdotio'], 'REST proxy · Socket.IO rooms · run history')}
+  ${box(632, 20, 250, 150, 'lime', 'engine', ':8000', ['python', 'fastapi'], 'SimPy twin · A ⟷ B policies · LightGBM · OR-Tools · H3')}
+  ${box(18, 232, 250, 108, 'amber', 'postgres', ':5432', ['postgresql'], 'runs · evaluations')}
+  ${box(325, 232, 250, 108, 'amber', 'redis', ':6379', ['redis'], 'pub/sub frames ~5/s')}
+  ${box(632, 232, 250, 108, 'amber', 'OSM graph', '', ['openstreetmap'], '6,848 nodes · 17,458 segments')}
+  <svg class="abs" style="left:0;top:0" width="900" height="470">
+    <defs><marker id="ah" markerWidth="9" markerHeight="9" refX="7" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 z" fill="#e9ecf5"/></marker></defs>
+    <path d="M268 110 H321" stroke="#e9ecf5" stroke-width="2" marker-end="url(#ah)"/>
+    <path d="M575 110 H628" stroke="#e9ecf5" stroke-width="2" marker-end="url(#ah)"/>
+    <path d="M370 170 L 200 229" stroke="#ffc53d" stroke-width="2" marker-end="url(#ah)"/>
+    <path d="M470 232 V173" stroke="#38e1ff" stroke-width="2" marker-end="url(#ah)"/>
+    <path d="M690 170 L 540 229" stroke="#c8ff3d" stroke-width="2" marker-end="url(#ah)"/>
+    <path d="M790 170 V229" stroke="#c8ff3d" stroke-width="2" marker-end="url(#ah)"/>
+  </svg>
+  <div class="abs mono" style="left:272px; top:86px; font-size:10.5px; color:#aeb6cc; width:48px; text-align:center;">REST<br>+WS</div>
+  <div class="abs mono" style="left:579px; top:92px; font-size:10.5px; color:#aeb6cc; width:48px; text-align:center;">HTTP</div>
+  <div class="abs mono" style="left:300px; top:196px; font-size:11px; color:#ffc53d;">store</div>
+  <div class="abs mono" style="left:478px; top:196px; font-size:11px; color:#38e1ff;">subscribe</div>
+  <div class="abs mono" style="left:620px; top:206px; font-size:11px; color:#c8ff3d;">publish</div>
+  <div class="abs mono" style="left:798px; top:196px; font-size:11px; color:#c8ff3d;">Dijkstra</div>
+  <div class="shot c-lime" style="left:18px; top:356px; width:420px; height:98px;"><img src="../deck_src/shots/mission_3d.png" style="object-position:55% 55%;"></div>
+  <div class="abs" style="left:456px; top:362px; width:430px;">
+    <div class="mono" style="font-size:17px; font-weight:700;"><span class="lime">$</span> docker compose up</div>
+    <div class="p" style="font-size:14px; margin-top:4px;">5 services · offline · no API keys</div>
+    <div class="row" style="gap:7px; margin-top:8px;">${['docker', 'typescript', 'tailwindcss', 'google', 'uber', 'scikitlearn'].map(l => logo(l, 22)).join('')}</div>
+  </div>`;
+
+/* slide 5: ablation waterfall */
+const ab = (R.ablation || []).filter((a, i, arr) => i < arr.length - 1 || Math.abs(a.kpi.avg_delivery_min - arr[i - 1].kpi.avg_delivery_min) > .05);
+const short = ['Baseline · nearest + first free', '+ queue-aware store choice', '+ ML ETA (LightGBM)', '+ global assignment (OR-Tools)', '+ order batching', '+ predictive repositioning', '+ stock-out recovery'];
+const colr = ['coral', 'amber', 'violet', 'lime', 'cyan', 'violet', 'amber'];
+const maxV = Math.max(...ab.map(a => a.kpi.avg_delivery_min));
+const BW = 520;
+document.getElementById('ablation').innerHTML = `
+  <div class="row" style="justify-content:space-between; margin-bottom:6px;"><span class="mono mute" style="font-size:12px; font-weight:700; letter-spacing:.1em;">AVG DELIVERY TIME (MIN) · LOWER IS BETTER</span>
+  <span class="mono" style="font-size:13px; font-weight:800;"><span class="coral">${fmt(ab[0].kpi.avg_delivery_min)}</span> → <span class="lime">${fmt(ab[ab.length - 1].kpi.avg_delivery_min)}</span> min</span></div>` +
+  ab.map((a, i) => { const v = a.kpi.avg_delivery_min, prev = i ? ab[i - 1].kpi.avg_delivery_min : v, c = i === ab.length - 1 ? 'lime' : colr[i];
+    const gain = i ? `−${fmt(prev - v)}` : '';
+    return `<div class="row c-${c}" style="height:31px; gap:10px;">
+      <div style="width:250px; font-size:14px; font-weight:${i === 0 || i === ab.length - 1 ? 800 : 600}; color:${i === 0 ? 'rgb(var(--coral))' : '#fff'}; white-space:nowrap;">${short[i]}</div>
+      <div style="position:relative; width:${BW}px; height:20px;">
+        ${i ? `<div style="position:absolute; left:${BW * v / maxV}px; width:${BW * (prev - v) / maxV}px; height:20px; border:1.4px dashed rgba(var(--c),.8); border-radius:5px;"></div>` : ''}
+        <div style="position:absolute; left:0; width:${BW * v / maxV}px; height:20px; border-radius:5px; background:linear-gradient(90deg, rgba(var(--c),.35), rgb(var(--c))); box-shadow:0 0 14px -2px rgba(var(--c),.8);"></div>
+      </div>
+      <div class="mono" style="width:90px; font-size:14px; font-weight:800; color:#fff;">${fmt(v)} <span class="tc" style="font-size:12.5px;">${gain}</span></div></div>`; }).join('');
+
+/* slide 5: KPI pass/fail */
+const rush = (w, k) => ag('evening_rush', w, k);
+const kp = [
+  ['Avg delivery · rush', `${fmt(rush('A', 'avg_delivery_min'))} → ${fmt(rush('B', 'avg_delivery_min'))} min`, pct(rush('A', 'avg_delivery_min'), rush('B', 'avg_delivery_min')), 'lime'],
+  ['Cost / order · rush', `₹${fmt(rush('A', 'cost_per_order'), 0)} → ₹${fmt(rush('B', 'cost_per_order'), 0)}`, pct(rush('A', 'cost_per_order'), rush('B', 'cost_per_order')), 'lime'],
+  ['On-time ≤15 min · rush', `${fmt(rush('A', 'on_time_pct'), 0)}% → ${fmt(rush('B', 'on_time_pct'), 0)}%`, 'PASS', 'lime'],
+  ['p95 decision · stress', `${fmt(get('stress.B.decision_p95_ms'))} ms < 2 s`, 'PASS', 'lime'],
+  ['ETA MAE · normal / day', `${fmt(ag('normal_evening', 'B', 'eta_mae_min'), 2)} / ${fmt(ag('full_day', 'B', 'eta_mae_min'), 2)} min`, 'PASS', 'lime'],
+  ['ETA MAE · disrupted rush', `${fmt(rush('B', 'eta_mae_min'), 2)} min vs < 2`, 'OPEN', 'coral'],
+];
+document.getElementById('kpis').innerHTML = kp.map(([t, v, s, c]) => `
+  <div class="card c-${c} soft" style="position:relative; padding:8px 12px;">
+    <div class="mono mute" style="font-size:11.5px; font-weight:700;">${t.toUpperCase()}</div>
+    <div class="row" style="justify-content:space-between;"><span style="font-weight:800; font-size:16.5px; color:#fff;">${v}</span><span class="chip c-${c} ${c === 'coral' ? 'fill' : ''}" style="font-size:11px; padding:2px 8px;">${s}</span></div></div>`).join('');
+/* split-view screenshot next to the KPI grid */
+document.getElementById('kpis').insertAdjacentHTML('afterend', `
+  <div class="shot c-lime tilt-r" style="left:1546px; top:782px; width:332px; height:118px;"><img src="../deck_src/shots/evaluate.png" style="object-position:50% 10%;"></div>`);
+
+/* slide 6: team (template labels kept as the first column) */
+const team = [
+  ['Team Leader Name', 'Devpriya Saini', 'Full-stack · portal', 'Chemical Engg.', 'IIT Jammu', 'lime', 'code'],
+  ['Member 1 Name', 'Harsh Agarwal', 'ML & backend', 'Civil Engg. (minor CS)', 'IIT Jammu', 'violet', 'chip'],
+  ['Member 2 Name', 'Harsh Mundra', 'ML / AI', 'Chemical Engg.', 'MNIT Jaipur', 'cyan', 'hex'],
+  ['Member 3 Name', 'Saad Haider', 'Full-stack', 'Chemical Engg.', 'IIT Jammu', 'amber', 'layers'],
+];
+document.getElementById('team').innerHTML = team.map(([lab, n, role, br, col, c, ic]) => `
+  <div class="card c-${c} soft" style="position:relative; padding:12px 18px; margin-bottom:10px; display:flex; align-items:center; gap:18px;">
+    <div class="ibox c-${c}">${icon(ic)}</div>
+    <div style="width:250px; font-family:Unbounded; font-weight:600; font-size:19px; color:#fff;">${lab}:</div>
+    <div style="width:270px; font-family:Inter; font-weight:800; font-size:27px;" class="tc">${n}</div>
+    <div style="width:200px; font-size:16px; font-weight:700; color:#fff;">${role}</div>
+    <div style="font-size:15px; color:#aeb6cc;">${br}<br><b class="white">${col}</b></div></div>`).join('') + `
+  <div class="row" style="gap:16px; margin-top:14px;">
+    <div class="card c-cyan" style="position:relative; padding:12px 18px; display:flex; align-items:center; gap:14px;"><div class="ibox c-cyan">${icon('phone')}</div>
+      <div style="font-family:Unbounded; font-weight:600; font-size:19px; color:#fff;">Phone Number: <span class="cyan">7017760495</span></div></div>
+    <div class="card c-cyan" style="position:relative; padding:12px 18px; display:flex; align-items:center; gap:14px;"><div class="ibox c-cyan">${icon('mail')}</div>
+      <div style="font-family:Unbounded; font-weight:600; font-size:19px; color:#fff;">Email ID: <span class="cyan">2024uch0014@iitjammu.ac.in</span></div></div>
+  </div>
+  <div class="row" style="gap:12px; margin-top:14px; font-family:Unbounded; font-weight:600; font-size:20px; color:#fff;">Team Name: <span class="amber" style="font-family:Inter; font-weight:800; font-size:24px;">Health_Warriors</span></div>`;
+</script>
+<script src="doodle.js"></script>
+</body>
+</html>
